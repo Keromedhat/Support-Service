@@ -70,14 +70,10 @@ const partPages: Record<Part, { to: string; label: TextKey; icon: string }[]> = 
   Counselling: [
     { to: '/counselling/dashboard', label: 'dashPageCentre', icon: icons.dashboard },
     { to: '/counselling/applications', label: 'navApplicationsCounselling', icon: icons.clipboard },
-    { to: '/counselling', label: 'cnsHome', icon: homeIcon },
     { to: '/counselling/combined', label: 'dashPageCombined', icon: icons.dashboard },
-    { to: '/counselling/sessions', label: 'cnsSessions', icon: icons.calendar },
     { to: '/counselling/beneficiaries', label: 'cnsBeneficiaries', icon: icons.people },
     { to: '/counselling/counsellors', label: 'cnsCounsellors', icon: icons.group },
-    { to: '/counselling/violations', label: 'cnsViolations', icon: icons.info },
     { to: '/counselling/money', label: 'cnsCash', icon: icons.cash },
-    { to: '/counselling/settlements', label: 'cnsSettlements', icon: icons.wallet },
     { to: '/counselling/reports', label: 'cnsReports', icon: icons.dashboard },
     { to: '/counselling/activity', label: 'cnsActivity', icon: icons.clipboard },
     { to: '/counselling/archive', label: 'cnsArchive', icon: icons.clipboard },
@@ -117,9 +113,9 @@ const combinedNav: { to: string; label?: TextKey; text?: string; icon: string }[
 const MANAGER_GROUPS: { title: TextKey; paths: string[] }[] = [
   { title: 'navGroupOverview', paths: ['/managers/dashboard/combined', '/managers/applications'] },
   { title: 'navGroupSupport', paths: [
-    '/counselling/dashboard', '/managers/dashboard/centre', '/counselling', '/counselling/sessions', '/counselling/applications',
-    '/counselling/beneficiaries', '/counselling/counsellors', '/counselling/violations', '/counselling/money',
-    '/counselling/settlements', '/counselling/reports', '/counselling/activity', '/counselling/archive',
+    '/counselling/dashboard', '/managers/dashboard/centre', '/counselling/applications',
+    '/counselling/beneficiaries', '/counselling/counsellors', '/counselling/money',
+    '/counselling/reports', '/counselling/activity', '/counselling/archive',
     '/counselling/combined',
   ] },
   { title: 'navGroupService', paths: [
