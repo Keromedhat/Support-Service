@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/data';
-import { Chip, Notice, Spinner } from '../../components/ui';
+import { Chip, Notice, SearchSelect, Spinner } from '../../components/ui';
 import { useAsk } from '../../components/prompt';
 import { PrintHead, printPage, useDrawerPrint } from '../../components/print';
 import { answerNotice, callCns, historyRefusal, useL, STATUS, type CnsSession, type Msg } from './common';
@@ -30,7 +30,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
       supabase.from('cns_beneficiary_violations').select('*').eq('beneficiary_id', beneficiaryId).order('occurred_at', { ascending: false }),
       callCns('cns_beneficiary_summary', { p_beneficiary_id: beneficiaryId }),
       supabase.from('cns_my_permissions').select('*').single(),
-      supabase.from('cns_beneficiaries').select('beneficiary_id,full_name').neq('beneficiary_id', beneficiaryId).order('full_name').limit(1000),
+      supabase.from('cns_beneficiaries').select('beneficiary_id,person_code,full_name,phone').neq('beneficiary_id', beneficiaryId).order('full_name').limit(1000),
     ]);
     return {
       me: me.data as { beneficiary_id: string; full_name: string; person_code: string | null; age: number | null; is_married: boolean | null;
@@ -41,7 +41,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
       violations: (violations.data as Violation[]) ?? [],
       money,
       perms: perms.data as { can_archive_beneficiaries: boolean } | null,
-      others: (others.data as { beneficiary_id: string; full_name: string }[]) ?? [],
+      others: (others.data as { beneficiary_id: string; full_name: string; person_code: string | null; phone: string | null }[]) ?? [],
       loadError: me.error?.message ?? '',
     };
   }, [beneficiaryId]);
@@ -213,11 +213,15 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
 
               <h3 className="h3">{L('الملف والحساب', 'File and account')}</h3>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                <label className="field" style={{ minWidth: 260 }}><span className="field__label">{L('دمج في مستفيد تاني (لو مكرر)', 'Merge into another beneficiary (duplicate)')}</span>
-                  <select className="field__input field__select" value={mergeInto} onChange={(e) => setMergeInto(e.target.value)}>
-                    <option value="">{L('اختر', 'Choose')}</option>
-                    {data.others.map((b) => <option key={b.beneficiary_id} value={b.beneficiary_id}>{b.full_name}</option>)}
-                  </select></label>
+                <div style={{ minWidth: 260, flex: '1 1 260px' }}>
+                  <SearchSelect label={L('دمج في مستفيد تاني (لو مكرر)', 'Merge into another beneficiary (duplicate)')}
+                                value={mergeInto} onChange={setMergeInto}
+                                placeholder={L('اكتب الاسم أو افتح القايمة', 'Type the name or open the list')}
+                                options={data.others.map((b) => ({
+                                  value: b.beneficiary_id, label: b.full_name,
+                                  sub: [b.person_code, b.phone].filter(Boolean).join(' · '),
+                                }))} />
+                </div>
                 <button className="btn btn--ghost btn--small" disabled={busy || !mergeInto}
                         onClick={async () => { const reason = await ask({ title: L('سبب الدمج', 'Reason for the merge'), label: L('السبب', 'Reason'), defaultValue: 'تكرار' }); if (reason != null) await run('cns_beneficiary_merge', { p_from: beneficiaryId, p_into: mergeInto, p_reason: reason }); }}>
                   {L('دمج', 'Merge')}</button>

@@ -2,15 +2,15 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { itemName, useData, useLoad } from '../../lib/data';
-import { Field, Notice, SelectField, Spinner, TextAreaField } from '../../components/ui';
+import { Field, Notice, SearchSelect, SelectField, Spinner, TextAreaField } from '../../components/ui';
 import { useAsk } from '../../components/prompt';
 import { answerNotice, callCns, PaymentDialog, useL, type CnsSession, type Msg } from './common';
 
 type Therapist = {
-  therapist_id: string; full_name: string; accepts_individual: boolean; accepts_couple: boolean;
+  therapist_id: string; full_name: string; phone: string | null; accepts_individual: boolean; accepts_couple: boolean;
   price_individual: number | null; price_couple: number | null;
 };
-type Beneficiary = { beneficiary_id: string; full_name: string };
+type Beneficiary = { beneficiary_id: string; full_name: string; person_code: string | null; phone: string | null };
 
 /** The local date and time as the datetime box wants it ("2026-12-29T18:30"), from now. */
 function nowLocal() {
@@ -46,8 +46,8 @@ export function SessionRecord({ onSaved }: { onSaved: (msg: Msg) => void }) {
 
   const { data, loading, reload } = useLoad(async () => {
     const [t, b, s] = await Promise.all([
-      supabase.from('cns_therapists').select('therapist_id,full_name,accepts_individual,accepts_couple,price_individual,price_couple,is_active').eq('is_active', true).order('full_name'),
-      supabase.from('cns_beneficiaries').select('beneficiary_id,full_name').eq('is_active', true).order('full_name').limit(2000),
+      supabase.from('cns_therapists').select('therapist_id,full_name,phone,accepts_individual,accepts_couple,price_individual,price_couple,is_active').eq('is_active', true).order('full_name'),
+      supabase.from('cns_beneficiaries').select('beneficiary_id,full_name,person_code,phone').eq('is_active', true).order('full_name').limit(2000),
       supabase.from('cns_sessions').select('*').eq('status', 'attended').order('starts_at', { ascending: false }).limit(100),
     ]);
     return {
@@ -142,9 +142,10 @@ export function SessionRecord({ onSaved }: { onSaved: (msg: Msg) => void }) {
         <>
           {error && <Notice kind="error">{error}</Notice>}
           <div className="grid2">
-            <SelectField label={L('المشير', 'Counsellor') + ' *'} value={therapist} placeholder={L('اختار', 'Choose')}
-                         onChange={(e) => pickTherapist(e.target.value)}
-                         options={therapists.map((t): [string, string] => [t.therapist_id, t.full_name])} />
+            <SearchSelect label={L('المشير', 'Counsellor') + ' *'} value={therapist}
+                          placeholder={L('اكتب اسم المشير أو افتح القايمة', 'Type the counsellor or open the list')}
+                          onChange={pickTherapist}
+                          options={therapists.map((t) => ({ value: t.therapist_id, label: t.full_name, sub: t.phone ?? '' }))} />
             <SelectField label={L('نوع الجلسة', 'Session type')} value={type}
                          onChange={(e) => pickType(e.target.value as 'individual' | 'couple')}
                          options={typeOptions} />
@@ -155,11 +156,18 @@ export function SessionRecord({ onSaved }: { onSaved: (msg: Msg) => void }) {
                    onChange={(e) => setDuration(e.target.value)} dir="ltr" />
           </div>
           <div className="grid2">
-            <SelectField label={L('المستفيد', 'Beneficiary')} value={who}
-                         placeholder={L('مستفيد جديد', 'A new beneficiary')}
-                         onChange={(e) => setWho(e.target.value)}
-                         options={(data?.beneficiaries ?? []).map((b): [string, string] => [b.beneficiary_id, b.full_name])}
-                         hint={L('سيبها فاضية لو المستفيد مش موجود، واكتب اسمه تحت.', 'Leave it empty when the beneficiary is not there yet, and write the name below.')} />
+            <SearchSelect label={L('المستفيد', 'Beneficiary')} value={who}
+                          placeholder={L('اكتب اسم المستفيد أو افتح القايمة', 'Type the beneficiary or open the list')}
+                          onChange={(v) => setWho(v)}
+                          options={(data?.beneficiaries ?? []).map((b) => ({
+                            value: b.beneficiary_id, label: b.full_name,
+                            sub: [b.person_code, b.phone].filter(Boolean).join(' · '),
+                          }))}
+                          emptyLabel={L('مستفيد جديد — سيبها فاضية واكتب اسمه تحت', 'A new beneficiary - leave it empty and write the name below')}
+                          createLabel={(q) => L(`مستفيد جديد اسمه «${q}»`, `A new beneficiary called "${q}"`)}
+                          onCreate={(q) => { setWho(''); setNewName(q); }}
+                          hint={L('لو مش لاقيه، اكتب اسمه وهيتعمل مستفيد جديد بالاسم ده.',
+                                  'When the name is not there, typing it offers a new beneficiary with that name.')} />
             <Field label={L('ملاحظات', 'Notes')} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           {!who && (

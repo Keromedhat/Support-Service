@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/data';
-import { Notice, SearchBox, Spinner } from '../../components/ui';
+import { Notice, SearchSelect, Spinner } from '../../components/ui';
 import { useDrawerPrint } from '../../components/print';
 import { callCns, answerNotice, cairoISO, SESSION_TYPE, useL, type CnsBeneficiary, type CnsTherapist, type Msg } from './common';
 import { cnsErrorText } from '../../lib/cnsErrors';
@@ -17,7 +17,6 @@ type Slot = { slot_start: string; slot_end: string };
 export function BookingForm({ onClose, onSaved, initialBeneficiary }: { onClose: () => void; onSaved: () => void; initialBeneficiary?: string }) {
   useDrawerPrint();
   const { L, ar, f } = useL();
-  const [q, setQ] = useState('');
   const [beneficiary, setBeneficiary] = useState(initialBeneficiary ?? '');
   const [type, setType] = useState<'individual' | 'couple'>('individual');
   const [date, setDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
@@ -33,17 +32,18 @@ export function BookingForm({ onClose, onSaved, initialBeneficiary }: { onClose:
 
   const { data } = useLoad(async () => {
     const ben = await supabase.from('cns_beneficiaries')
-      .select('beneficiary_id,full_name,phone,age,is_married,is_banned,is_active')
+      .select('beneficiary_id,person_code,full_name,phone,age,is_married,is_banned,is_active')
       .eq('is_active', true).order('full_name').limit(1000);
     return { beneficiaries: (ben.data as CnsBeneficiary[]) ?? [] };
   }, []);
 
   const chosen = (data?.beneficiaries ?? []).find((b) => b.beneficiary_id === beneficiary);
-  const list = useMemo(() => {
-    const all = data?.beneficiaries ?? [];
-    const t = q.trim().toLowerCase();
-    return (t ? all.filter((b) => `${b.full_name} ${b.phone ?? ''}`.toLowerCase().includes(t)) : all).slice(0, 60);
-  }, [data, q]);
+  // the picker filters as he types; the old 60-row cap is gone, so every beneficiary is reachable
+  const pickOptions = useMemo(() => (data?.beneficiaries ?? []).map((b) => ({
+    value: b.beneficiary_id,
+    label: b.full_name,
+    sub: [b.person_code, b.phone].filter(Boolean).join(' · ') + (b.is_banned ? (L(' (موقوف)', ' (banned)')) : ''),
+  })), [data, L]);
 
   // who the centre says can take this session
   const [matches, setMatches] = useState<Match[] | null>(null);
@@ -103,18 +103,10 @@ export function BookingForm({ onClose, onSaved, initialBeneficiary }: { onClose:
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
           <h3 className="h3">{L('١. المستفيد', '1. The beneficiary')}</h3>
-          <SearchBox value={q} onChange={setQ} placeholder={L('ابحث بالاسم أو الموبايل', 'Search by name or mobile')} />
-          <div className="field">
-            <select className="field__input field__select" value={beneficiary}
-                    onChange={(e) => { setBeneficiary(e.target.value); setMatches(null); setSlots(null); setTherapist(''); setTime(''); }}>
-              <option value="">{L('اختر المستفيد', 'Choose the beneficiary')}</option>
-              {list.map((b) => (
-                <option key={b.beneficiary_id} value={b.beneficiary_id}>
-                  {b.full_name}{b.phone ? ` — ${b.phone}` : ''}{b.is_banned ? L(' (موقوف)', ' (banned)') : ''}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SearchSelect label={L('المستفيد', 'The beneficiary')} value={beneficiary}
+                        placeholder={L('اكتب اسم المستفيد أو افتح القايمة', 'Type the beneficiary or open the list')}
+                        onChange={(v) => { setBeneficiary(v); setMatches(null); setSlots(null); setTherapist(''); setTime(''); }}
+                        options={pickOptions} />
           {chosen && (chosen.age == null || chosen.is_married == null) && (
             <Notice kind="info">{L('السن أو الحالة الاجتماعية مش متسجلين للمستفيد، فممكن بعض المشيرين ميتعرضوش. سجّلهم من ملفه لو محتاج.',
                                     'The age or marital status is not recorded, so some counsellors will not be offered. Fill them in from the beneficiary file if needed.')}</Notice>

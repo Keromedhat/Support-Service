@@ -5,14 +5,13 @@ import { useLoad } from '../../lib/data';
 import { Chip, Empty, Notice, SearchBox, Spinner } from '../../components/ui';
 import { Icon, icons } from '../../components/Layout';
 import { BeneficiaryDetail } from './BeneficiaryDetail';
-import { BookingForm } from './BookingForm';
 import { BeneficiaryForm } from './BeneficiaryForm';
 import { CounsellingTabs, downloadCsv, Pager, printBlock, useL, type CnsBeneficiary, type Msg } from './common';
 
 type Filter = 'active' | 'archived' | 'banned' | 'debt';
 const PAGE = 25;
 
-/** The centre's beneficiaries: search, filter, page, open a file, or book for one. */
+/** The centre's beneficiaries: search, filter, page, open a file. */
 export function Beneficiaries() {
   const { L, f } = useL();
   const [q, setQ] = useState('');
@@ -21,7 +20,6 @@ export function Beneficiaries() {
   // a file can be opened from the address too (/counselling/beneficiaries?file=<id>), so it can be linked or printed
   const [sp] = useSearchParams();
   const [open, setOpen] = useState<string | null>(sp.get('file'));
-  const [book, setBook] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
 
@@ -49,7 +47,7 @@ export function Beneficiaries() {
         <div>
           <h1 className="h1">{L('المستفيدون', 'Beneficiaries')}</h1>
           <p className="muted">{L('ملف كل مستفيد: بياناته وموبايلاته وجلساته ومخالفاته، والحجز له من نفس المكان.',
-                                   'Each beneficiary file: details, phones, sessions and violations - and book for them from here.')}</p>
+                                   'Each beneficiary file: details, phones, sessions and violations.')}</p>
         </div>
         <span className="row" style={{ gap: 6 }}>
           <button className="btn btn--primary btn--small" onClick={() => setAdding(true)}>
@@ -94,8 +92,6 @@ export function Beneficiaries() {
                     <td>{Number(b.outstanding) > 0 ? f.money(b.outstanding) : '—'}</td>
                     <td className="row" style={{ justifyContent: 'flex-end' }}>
                       <button className="btn btn--ghost btn--small" onClick={() => setOpen(b.beneficiary_id)}>{L('الملف', 'File')}</button>
-                      <button className="btn btn--primary btn--small" disabled={b.is_banned || !!b.archived_at} onClick={() => setBook(b.beneficiary_id)}>
-                        <Icon d={icons.calendar} size={15} /> {L('احجز له', 'Book')}</button>
                     </td>
                   </tr>
                 ))}
@@ -107,7 +103,6 @@ export function Beneficiaries() {
       </div>
 
       {open && <BeneficiaryDetail beneficiaryId={open} onClose={() => setOpen(null)} onChanged={async (m) => { setMsg(m); await reload(); }} />}
-      {book && <BookingForm initialBeneficiary={book} onClose={() => setBook(null)} onSaved={async () => { await reload(); }} />}
       {adding && <BeneficiaryForm onClose={() => setAdding(false)}
                                   onSaved={async () => { setAdding(false); setMsg({ kind: 'success', text: L('اتضاف المستفيد.', 'Beneficiary added.') }); await reload(); }} />}
     </>
