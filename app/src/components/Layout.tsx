@@ -73,6 +73,7 @@ const partPages: Record<Part, { to: string; label: TextKey; icon: string }[]> = 
     { to: '/counselling/combined', label: 'dashPageCombined', icon: icons.dashboard },
     { to: '/counselling/beneficiaries', label: 'cnsBeneficiaries', icon: icons.people },
     { to: '/counselling/counsellors', label: 'cnsCounsellors', icon: icons.group },
+    { to: '/counselling/waiting', label: 'cnsWaiting', icon: icons.clipboard },
     { to: '/counselling/money', label: 'cnsCash', icon: icons.cash },
     { to: '/counselling/reports', label: 'cnsReports', icon: icons.dashboard },
     { to: '/counselling/activity', label: 'cnsActivity', icon: icons.clipboard },
@@ -114,7 +115,7 @@ const MANAGER_GROUPS: { title: TextKey; paths: string[] }[] = [
   { title: 'navGroupOverview', paths: ['/managers/dashboard/combined', '/managers/applications'] },
   { title: 'navGroupSupport', paths: [
     '/counselling/dashboard', '/managers/dashboard/centre', '/counselling/applications',
-    '/counselling/beneficiaries', '/counselling/counsellors', '/counselling/money',
+    '/counselling/beneficiaries', '/counselling/counsellors', '/counselling/waiting', '/counselling/money',
     '/counselling/reports', '/counselling/activity', '/counselling/archive',
     '/counselling/combined',
   ] },
@@ -252,4 +253,3 @@ function SideFrame({ part, groups, items }: { part: Part | null; groups?: { titl
     </div>
   );
 }
-
