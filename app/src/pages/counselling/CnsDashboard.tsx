@@ -131,6 +131,8 @@ export function CnsDashboard() {
         </div>
         <div className="cns-slicers"><YmdSlicers period={period} set={set} /></div>
         <Link className="btn btn--ghost btn--small" to="/counselling/applications">{L('طلبات جديدة', 'New requests')} · {money(data?.pendingRequests)}</Link>
+        {/* the only place a session is recorded now that the sessions screen has left the menu */}
+        <Link className="btn btn--primary btn--small" to="/counselling/money">{L('تسجيل جلسة', 'Record a session')}</Link>
         <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn--ghost btn--small" disabled={!data || loading} onClick={downloadExcel}>{L('تحميل Excel', 'Download Excel')}</button>
           <button type="button" className="btn btn--ghost btn--small" disabled={!data || loading || exportingHtml}
