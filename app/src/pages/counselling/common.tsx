@@ -119,6 +119,7 @@ export function CounsellingTabs() {
     ['/counselling/applications', 'طلبات الموقع', 'Public requests'],
     ['/counselling/beneficiaries', 'المستفيدون', 'Beneficiaries'],
     ['/counselling/counsellors', 'المشيرين', 'Counsellors'],
+    ['/counselling/waiting', 'قائمة الانتظار', 'Waiting list'],
     ['/counselling/money', 'حسابات', 'Accounts'],
     ['/counselling/reports', 'التقارير', 'Reports'],
     ['/counselling/activity', 'سجل الحركة', 'Activity log'],
