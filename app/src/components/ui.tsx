@@ -50,7 +50,7 @@ export function PasswordField({ label, hint, ...input }: { label: string; hint?:
         <input className="field__input" type={show ? 'text' : 'password'} {...input} />
         <button type="button" className="field__eye" onClick={() => setShow(!show)} aria-pressed={show}
                 aria-label={show ? t('hidePassword') : t('showPassword')} title={show ? t('hidePassword') : t('showPassword')}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {show ? (
               <>
