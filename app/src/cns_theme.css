@@ -161,6 +161,12 @@
                                             font-weight: 700; text-align: start; cursor: pointer; }
 [data-part="counselling"] .cns-card__more:hover { text-decoration: underline; }
 
+/* the waiting list: a name with its chip, and the row's three small buttons kept on one line */
+[data-part="counselling"] .wl-who { display: flex; align-items: center; gap: .4rem; }
+[data-part="counselling"] .wl-acts { display: flex; gap: .3rem; justify-content: flex-start; flex-wrap: nowrap; }
+[data-part="counselling"] .wl-acts .btn { padding: .25rem .5rem; line-height: 1.1; }
+[data-part="counselling"] .wl-table td, [data-part="counselling"] .wl-table th { padding: .55rem .45rem; }
+
 /* ---------- 14. the money screen's period summary ---------- */
 [data-part="counselling"] .cns-summary { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.2rem 1.1rem;
                                          margin-bottom: 1rem; box-shadow: var(--shadow); }
