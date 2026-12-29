@@ -6,6 +6,7 @@ import { useI18n } from '../../lib/i18n';
 import { Chip, Drawer, Field, Notice, SelectField, Spinner, TextAreaField } from '../../components/ui';
 import { EditInfo, EditLogPopup, Money, useEdits } from '../../components/money';
 import type { ReceiptRow } from './Payments';
+import { withoutRoot } from '../../lib/categoryPath';
 
 /** Managers: one receipt with all its data. Edit (with a reason, logged) or void. An "i" beside a field shows its edits. */
 export function ReceiptPage() {
@@ -73,7 +74,7 @@ export function ReceiptPage() {
         <section className="card">
           <h2 className="h2">{t('belongsTo')}</h2>
           <dl className="details">
-            {line(t('financeCategory'), r.full_path)}
+            {line(t('financeCategory'), withoutRoot(r.full_path))}
             {r.round_id && line(t('round'), <Link to={`/service/rounds/${r.round_id}`}>{r.content_name} · {t('roundN', { n: r.round_number ?? '' })}</Link>)}
             {r.enrollment_id && line(t('enrollment'), t('enrollmentId', { n: r.enrollment_id }))}
             {r.person_code && line(t('person'), <Link to={`/service/people/${r.counterparty_person_id}`}>{r.person_name} ({r.person_code})</Link>)}

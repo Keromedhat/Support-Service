@@ -6,6 +6,7 @@ import { useI18n } from '../../lib/i18n';
 import { Drawer, Empty, Field, Notice, SelectField, Spinner, Stat, TextAreaField } from '../../components/ui';
 import { EditInfo, Money, useEdits, type CashRow } from '../../components/money';
 import { ServiceTabs } from './common';
+import { rootName } from '../../lib/categoryPath';
 
 function addDays(iso: string, n: number) {
   const d = new Date(`${iso}T12:00:00`);
@@ -178,7 +179,7 @@ function OtherMoneyForm({ dept, flow, onClose, onSaved }: { dept: 1 | 2; flow: 1
         {error && <Notice kind="error">{error}</Notice>}
         {cats.loading ? <Spinner /> : all.length === 0 ? <Notice kind="info">{t('noOtherCategories')}</Notice> : (<>
           <div className="grid2">
-            <SelectField label={t('catLevel0')} value={String(all[0].level0_id)} disabled options={[[all[0].level0_id, all[0].level0_name]]} />
+            <SelectField label={t('catLevel0')} value={String(all[0].level0_id)} disabled options={[[all[0].level0_id, rootName(all[0].level0_name, lang === 'ar')]]} />
             <SelectField label={t('catLevel1') + ' *'} value={l1} placeholder={t('choose')} options={lv1}
                          onChange={(e) => { setL1(e.target.value); setL2(''); setCategory(''); setRound(''); }} />
           </div>

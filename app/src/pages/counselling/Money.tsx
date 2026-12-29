@@ -6,6 +6,7 @@ import { useAsk } from '../../components/prompt';
 import { answerNotice, callCns, CounsellingTabs, downloadCsv, PeriodBar, printBlock, uploadProof, useL, usePeriod, type CnsMoney, type Msg } from './common';
 import { cnsErrorText } from '../../lib/cnsErrors';
 import { buildMoneyXlsx } from './moneyExport';
+import { shortLabels, withoutRoot } from '../../lib/categoryPath';
 
 type Tab = 'ledger' | 'expenses' | 'donations' | 'accounts';
 type Account = { account_id: string; name: string; type: string; balance: number | null };
@@ -81,6 +82,9 @@ export function Money() {
     setMsg(answerNotice(r, ar));
     if (r.ok) await reload();
   };
+
+  // the expense items read as their own names: the branch they all share is left out of the label
+  const expenseLabels = shortLabels((data?.categories ?? []).map((c) => c.full_path));
 
   const totalIn = (data?.ledger ?? []).filter((l) => l.cash_flow_type_id === 1 && !l.is_voided).reduce((s, l) => s + Number(l.amount), 0);
   const totalOut = (data?.ledger ?? []).filter((l) => l.cash_flow_type_id === 2 && !l.is_voided).reduce((s, l) => s + Number(l.amount), 0);
@@ -180,7 +184,7 @@ export function Money() {
               <label className="field"><span className="field__label">{L('البند', 'Category')}</span>
                 <select className="field__input field__select" required value={expense.category} onChange={(e) => setExpense({ ...expense, category: e.target.value })}>
                   <option value="">{L('اختار بند المصروف', 'Choose an expense item')}</option>
-                  {(data?.categories ?? []).map((c) => <option key={c.category_id} value={c.full_path}>{c.full_path}</option>)}
+                  {(data?.categories ?? []).map((c, i) => <option key={c.category_id} value={c.full_path}>{expenseLabels[i]}</option>)}
                 </select></label>
               <label className="field"><span className="field__label">{L('المبلغ', 'Amount')}</span>
                 <input className="field__input" inputMode="decimal" value={expense.amount} onChange={(e) => setExpense({ ...expense, amount: e.target.value })} /></label>
@@ -364,6 +368,7 @@ function MoneyEntryForm({ flow, categories, methods, onClose, onSaved }: {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const labels = shortLabels(categories.map((c) => c.full_path));
 
   const submit = async () => {
     if (!category) return setError(L('اختار البند', 'Choose the item'));
@@ -396,7 +401,7 @@ function MoneyEntryForm({ flow, categories, methods, onClose, onSaved }: {
                                   'No items are available for this department yet. Run the merge_90 SQL file on the database first.')}</Notice>
       )}
       <SelectField label={L('البند', 'Item') + ' *'} value={category} placeholder={L('اختار', 'Choose')}
-                   options={categories.map((c): [number, string] => [c.category_id, c.full_path])}
+                   options={categories.map((c, i): [number, string] => [c.category_id, labels[i]])}
                    onChange={(e) => setCategory(e.target.value)} />
       <div className="grid2">
         <Field label={L('المبلغ', 'Amount') + ' *'} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" dir="ltr" required autoFocus />

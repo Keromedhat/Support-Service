@@ -8,6 +8,7 @@ import { Chip, Drawer, Empty, Field, Notice, SelectField, Spinner, Stat, TextAre
 import { Icon, icons } from '../../components/Layout';
 import { EnrollmentStatus, PaymentStatus, roundTitle, type EnrollmentRow } from './common';
 import { FormAnswers, type FormAnswer } from './answers';
+import { withoutRoot } from '../../lib/categoryPath';
 
 type Payment = {
   ledger_entry_id: number; entry_date: string; cash_flow_type_id: number; amount: number; payment_method: string;
@@ -158,7 +159,7 @@ export function EnrollmentPanel({ enrollmentId, onClose, onChanged }: { enrollme
       <h3 className="h3">{mode === 'refund' ? t('recordRefund') : t('recordPayment')}</h3>
       {cats.length > 1 && (
         <SelectField label={t('financeCategory')} value={categoryId} onChange={(x) => setCategoryId(x.target.value)} placeholder={t('choose')}
-                     options={cats.map((c) => [c.category_id, c.full_path])} />
+                     options={cats.map((c) => [c.category_id, withoutRoot(c.full_path)])} />
       )}
       {cats.length === 0 && <Notice kind="error">{t('errNoCategory')}</Notice>}
       <div className="grid2">
