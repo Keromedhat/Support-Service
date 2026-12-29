@@ -4,7 +4,7 @@ import { useLoad } from '../../lib/data';
 import { Chip, Notice, SearchSelect, Spinner } from '../../components/ui';
 import { useAsk } from '../../components/prompt';
 import { PrintHead, printPage, useDrawerPrint } from '../../components/print';
-import { answerNotice, callCns, historyRefusal, useL, STATUS, type CnsSession, type Msg } from './common';
+import { answerNotice, callCns, dependentsList, historyRefusal, useL, STATUS, type CnsSession, type Msg } from './common';
 
 type Phone = { id: string; phone: string; owner: string; is_primary: boolean };
 type Violation = { violation_id: string; kind: string; occurred_at: string; ban_until: string | null; waived_at: string | null; is_active: boolean };
@@ -21,6 +21,8 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
   const [phone, setPhone] = useState({ phone: '', owner: 'self', primary: false });
   const [mergeInto, setMergeInto] = useState('');
   const [loaded, setLoaded] = useState(false);
+  // the counts the safe delete refused on: the force path is only offered after that refusal
+  const [refused, setRefused] = useState<Record<string, unknown> | null>(null);
 
   const { data, loading, error, reload } = useLoad(async () => {
     const [me, phones, sessions, violations, money, perms, others] = await Promise.all([
@@ -91,7 +93,46 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
       onClose();
       return;
     }
-    setMsg({ kind: 'error', text: r.code === 'HAS_HISTORY' ? historyRefusal(r, ar, f.money) : answerNotice(r, ar).text });
+    if (r.code === 'HAS_HISTORY') { setRefused(r); setMsg({ kind: 'error', text: historyRefusal(r, ar, f.money) }); return; }
+    setMsg({ kind: 'error', text: answerNotice(r, ar).text });
+  };
+
+  /* The force path: offered only after the safe delete refuses. Two confirmations - the name typed,
+     then the word, in a question that says exactly what is going. */
+  const forceRemove = async () => {
+    const name = data?.me?.full_name ?? '';
+    const typed = await ask({
+      title: L('حذف قسري — كل حاجة هتتشال', 'Force delete - everything goes'),
+      label: L('اكتب اسم المستفيد زي ما هو مكتوب', 'Type the beneficiary name exactly'),
+      hint: L('ده مش الحذف العادي: بيمسح الجلسات والفلوس والمخالفات كمان.', 'This is not the usual delete: sessions, money and violations go too.'),
+      placeholder: name, required: true, confirm: L('التالي', 'Next'),
+    });
+    if (typed == null) return;
+    if (typed.trim() !== name.trim()) {
+      setMsg({ kind: 'error', text: L('الاسم مش مطابق، مفيش حذف.', 'The name does not match, so nothing was deleted.') });
+      return;
+    }
+    const word = await ask({
+      title: L('هيتشال معاه: ' + dependentsList(refused ?? {}, ar, f.money) + '. اكتب «احذف» عشان تأكد.',
+               'It destroys: ' + dependentsList(refused ?? {}, ar, f.money) + '. Type DELETE to confirm.'),
+      label: L('اكتب الكلمة', 'Type the word'),
+      hint: L('مش بيرجع. مفيش تراجع بعد دي.', 'It cannot be undone. There is no way back after this.'),
+      required: true, confirm: L('احذف قسري نهائي', 'Delete for good'),
+    });
+    if (word == null) return;
+    if (word.trim() !== (ar ? 'احذف' : 'DELETE')) {
+      setMsg({ kind: 'error', text: L('الكلمة مش مطابقة، مفيش حذف.', 'The word does not match, so nothing was deleted.') });
+      return;
+    }
+    setBusy(true);
+    const r = await callCns('cns_beneficiary_force_delete', { p_beneficiary_id: beneficiaryId, p_confirm_name: name });
+    setBusy(false);
+    if (r.ok) {
+      onChanged({ kind: 'success', text: L('المستفيد اتحذف، ومعاه كل اللي كان متعلق بيه.', 'The beneficiary and everything attached were deleted.') });
+      onClose();
+      return;
+    }
+    setMsg({ kind: 'error', text: answerNotice(r, ar).text });
   };
 
   return (
@@ -242,6 +283,19 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
                 <span className="muted small">{L('الحذف النهائي مش بيرجع. لو المستفيد عليه جلسات أو فلوس أو مخالفات، المركز هيرفض ويقولك عليه إيه — استخدم الأرشفة.',
                                                      'A permanent delete cannot be undone. If the beneficiary has sessions, money or violations, it is refused and you are told what is attached — use Archive.')}</span>
               </div>
+              {refused && (
+                <div className="notice notice--error" style={{ marginTop: 10 }}>
+                  <div><b>{L('حذف قسري', 'Force delete')}</b></div>
+                  <p className="small" style={{ margin: '4px 0 8px' }}>
+                    {L('لو لازم يتشال رغم إن عليه تاريخ، الحذف القسري بيمسح معاه: ',
+                       'If it has to go even though it has history, a force delete destroys: ')}
+                    {dependentsList(refused, ar, f.money)}
+                    {L(' — ومش بيرجع.', ' — and it cannot be undone.')}
+                  </p>
+                  <button className="btn btn--danger btn--small" disabled={busy || !data.perms?.can_archive_beneficiaries}
+                          onClick={forceRemove}>{L('حذف قسري نهائي', 'Force delete')}</button>
+                </div>
+              )}
             </>
           )}
         </div>
