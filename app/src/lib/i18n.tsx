@@ -61,6 +61,7 @@ const baseTexts = {
   cnsSessions:        { en: 'Sessions & bookings', ar: 'الجلسات والحجوزات' },
   cnsBeneficiaries:   { en: 'Beneficiaries', ar: 'المستفيدون' },
   cnsCounsellors:     { en: 'Counsellors', ar: 'المشيرين' },
+  cnsWaiting:         { en: 'Waiting list', ar: 'قائمة الانتظار' },
   /* the manager's sidebar: four sections */
   navGroupOverview:   { en: 'Overview', ar: 'لوحة عامة' },
   navGroupSupport:    { en: 'Support — the centre', ar: 'المساندة — المركز' },

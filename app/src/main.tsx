@@ -41,6 +41,7 @@ import { DashMoney } from './pages/managers/dash/DashMoney';
 import { CoursePages } from './pages/coursesite/CoursePages';
 import { Beneficiaries } from './pages/counselling/Beneficiaries';
 import { Counsellors } from './pages/counselling/Counsellors';
+import { WaitingList } from './pages/counselling/WaitingList';
 import { Money as CounsellingMoney } from './pages/counselling/Money';
 import { Archive as CounsellingArchive } from './pages/counselling/Archive';
 import { CounsellingReport } from './pages/counselling/CounsellingReport';
@@ -137,6 +138,7 @@ function AppRoutes() {
         <Route path="counselling/dashboard" element={<Allow part="Counselling"><CnsDashboard /></Allow>} />
         <Route path="counselling/beneficiaries" element={<Allow part="Counselling"><Beneficiaries /></Allow>} />
         <Route path="counselling/counsellors" element={<Allow part="Counselling"><Counsellors /></Allow>} />
+        <Route path="counselling/waiting" element={<Allow part="Counselling"><WaitingList /></Allow>} />
         <Route path="counselling/money" element={<Allow part="Counselling"><CounsellingMoney /></Allow>} />
         <Route path="counselling/settlements" element={<Allow part="Counselling"><Navigate to="/counselling/money" replace /></Allow>} />
         <Route path="counselling/violations" element={<Allow part="Counselling"><Navigate to="/counselling/dashboard" replace /></Allow>} />
