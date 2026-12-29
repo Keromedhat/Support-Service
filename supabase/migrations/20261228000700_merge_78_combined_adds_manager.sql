@@ -80,4 +80,4 @@ BEGIN
                      jsonb_build_object('staff_id', v_id, 'user_code', v_code));
 EXCEPTION WHEN unique_violation OR check_violation OR foreign_key_violation THEN
     RETURN lkp.fn_fail_from_error(SQLSTATE, SQLERRM);
-END $function$
+END $function$;

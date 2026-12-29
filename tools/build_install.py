@@ -108,7 +108,7 @@ parts.append("""
 -- =====================================================================================
 do $$ begin raise notice 'BUNDLE 1 COMPLETE — the centre database is ready.'; end $$;
 """)
-(OUT / '1_centre_baseline.sql').write_text(''.join(parts), encoding='utf-8')
+(OUT / '1_centre_baseline.sql').write_text(''.join(parts), encoding='utf-8', newline='\r\n')
 
 # ---------- 2 ----------
 parts = [HEAD.format(title='INSTALL 2 of 3 — THE ADMIN ACCOUNT AND THE BENEFICIARY LINKS',
@@ -139,7 +139,7 @@ parts.append("""
 -- =====================================================================================
 do $$ begin raise notice 'BUNDLE 2 COMPLETE — the admin account and the beneficiary links are in.'; end $$;
 """)
-(OUT / '2_centre_admin.sql').write_text(''.join(parts), encoding='utf-8')
+(OUT / '2_centre_admin.sql').write_text(''.join(parts), encoding='utf-8', newline='\r\n')
 
 # ---------- 3 ----------
 migs = sorted(MIGR.glob('*.sql'))
@@ -157,7 +157,7 @@ parts.append("""
 -- =====================================================================================
 do $$ begin raise notice 'BUNDLE 3 COMPLETE — one system, one database.'; end $$;
 """)
-(OUT / '3_merge.sql').write_text(''.join(parts), encoding='utf-8')
+(OUT / '3_merge.sql').write_text(''.join(parts), encoding='utf-8', newline='\r\n')
 
 for f in sorted(OUT.glob('*.sql')):
     print(f, f.stat().st_size, 'bytes', f.read_text(encoding='utf-8').count('-- FILE:'), 'source files')
