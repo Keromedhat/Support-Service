@@ -21,6 +21,7 @@ const MAP: Record<string, { ar: string; en: string }> = {
   NOT_ACCEPTING_INDIVIDUAL: { ar: 'المشير ده مش بيقبل الجلسات الفردية.', en: 'This counsellor does not take individual sessions.' },
   VIOLATION_NOT_FOUND_OR_ALREADY_WAIVED: { ar: 'المخالفة مش موجودة أو تم إلغاؤها قبل كده.', en: 'The violation is missing or already waived.' },
   RECORD_NOT_FOUND: { ar: 'السجل مش موجود.', en: 'Record not found.' },
+  HAS_HISTORY: { ar: 'عليه بيانات مرتبطة، مش ينفع يتحذف نهائي. استخدم الأرشفة.', en: 'It has history attached, so it cannot be deleted. Archive it instead.' },
   ARCHIVE_PERMISSION_REQUIRED: { ar: 'مش معاك صلاحية الأرشفة.', en: 'You do not have the archive permission.' },
   INVALID_ARCHIVE_REQUEST: { ar: 'طلب أرشفة غير صحيح.', en: 'Invalid archive request.' },
   phone_used: { ar: 'الموبايل ده مسجل لمشير تاني.', en: 'Another counsellor already has this phone.' },
