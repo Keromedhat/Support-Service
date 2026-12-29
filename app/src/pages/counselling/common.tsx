@@ -159,7 +159,8 @@ function arCount(n: number, one: string, two: string, few: string, many: string)
  * A permanent delete is refused when the record has history. The database sends the counts, so the
  * screen says exactly what is attached and what it is worth instead of a generic "cannot delete".
  */
-export function historyRefusal(r: Record<string, unknown>, ar: boolean,
+/** The list of what hangs off a record, as one sentence piece: "14 جلسة (12 حضرت)، ودفعات 3,600 ج.م". */
+export function dependentsList(r: Record<string, unknown>, ar: boolean,
                                money: (v: number | string | null | undefined) => string): string {
   const d = (r.dependents ?? {}) as Record<string, unknown>;
   const n = (k: string) => Number(d[k] ?? 0) || 0;
@@ -171,7 +172,30 @@ export function historyRefusal(r: Record<string, unknown>, ar: boolean,
       ? `${arCount(sessions, 'جلسة واحدة', 'جلستان', 'جلسات', 'جلسة')}${attended > 0 ? ` (${attended} حضرت)` : ''}`
       : `${sessions} session${sessions === 1 ? '' : 's'}${attended > 0 ? ` (${attended} attended)` : ''}`);
   }
-  if (n('payments') > 0) parts.push(ar ? `دفعات ${money(n('payments'))}` : `${money(n('payments'))} in payments`);
+  // payments is an amount, payments_count is how many. Show both, so a count is never read as money.
+  if (n('payments') > 0) {
+    const c = n('payments_count');
+    parts.push(ar
+      ? `${c > 0 ? arCount(c, 'دفعة واحدة', 'دفعتان', 'دفعات', 'دفعة') + ' ' : 'دفعات '}بـ${money(n('payments'))}`
+      : `${c > 0 ? `${c} payment${c === 1 ? '' : 's'} ` : ''}${money(n('payments'))} in payments`);
+  }
+  if (n('ledger_entries') > 0) {
+    parts.push(ar
+      ? `${arCount(n('ledger_entries'), 'قيد واحد في دفتر الحسابات', 'قيدان في الدفتر', 'قيود في دفتر الحسابات', 'قيد في دفتر الحسابات')} بـ${money(n('ledger_amount'))} (بتتشال مش بتتفرغ)`
+      : `${n('ledger_entries')} ledger row${n('ledger_entries') === 1 ? '' : 's'} worth ${money(n('ledger_amount'))} (erased, not voided)`);
+  }
+  if (n('attachments') > 0) {
+    parts.push(ar ? arCount(n('attachments'), 'مرفق واحد', 'مرفقان', 'مرفقات', 'مرفق')
+                  : `${n('attachments')} attachment${n('attachments') === 1 ? '' : 's'}`);
+  }
+  if (n('donation_allocations') > 0) {
+    parts.push(ar ? arCount(n('donation_allocations'), 'تخصيص تبرع واحد', 'تخصيصا تبرع', 'تخصيصات تبرع', 'تخصيص تبرع')
+                  : `${n('donation_allocations')} donation allocation${n('donation_allocations') === 1 ? '' : 's'}`);
+  }
+  if (n('discount_requests') > 0) {
+    parts.push(ar ? arCount(n('discount_requests'), 'طلب خصم واحد', 'طلبا خصم', 'طلبات خصم', 'طلب خصم')
+                  : `${n('discount_requests')} discount request${n('discount_requests') === 1 ? '' : 's'}`);
+  }
   if (n('settlements') > 0) {
     parts.push(ar
       ? `${arCount(n('settlements'), 'تسوية واحدة', 'تسويتان', 'تسويات', 'تسوية')}${n('settled') > 0 ? ` بـ${money(n('settled'))}` : ''}`
@@ -189,10 +213,18 @@ export function historyRefusal(r: Record<string, unknown>, ar: boolean,
     parts.push(ar ? arCount(n('messages'), 'رسالة متسجلة', 'رسالتان متسجلتان', 'رسائل متسجلة', 'رسالة متسجلة')
                   : `${n('messages')} logged message${n('messages') === 1 ? '' : 's'}`);
   }
+  if (n('unmerged_records') > 0) {
+    parts.push(ar ? `${n('unmerged_records')} سجل مدموج فيه (هيتفك)` : `${n('unmerged_records')} merged record(s) (unmerged)`);
+  }
   if (n('merged_into_me') > 0) {
     parts.push(ar ? `${n('merged_into_me')} سجل مدموج فيه` : `${n('merged_into_me')} record(s) merged into it`);
   }
-  const list = parts.join(ar ? '، و' : ', ');
+  return parts.join(ar ? '، و' : ', ');
+}
+
+export function historyRefusal(r: Record<string, unknown>, ar: boolean,
+                               money: (v: number | string | null | undefined) => string): string {
+  const list = dependentsList(r, ar, money);
   return ar
     ? `مش ينفع يتحذف نهائي: عليه ${list}. الحذف هيضيّع الحسابات والتقارير، فاستخدم الأرشفة بدل الحذف.`
     : `It cannot be deleted: it has ${list}. Deleting would break the accounts and the reports, so archive it instead.`;
