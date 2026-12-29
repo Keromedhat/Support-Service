@@ -22,6 +22,7 @@ const MAP: Record<string, { ar: string; en: string }> = {
   VIOLATION_NOT_FOUND_OR_ALREADY_WAIVED: { ar: 'المخالفة مش موجودة أو تم إلغاؤها قبل كده.', en: 'The violation is missing or already waived.' },
   RECORD_NOT_FOUND: { ar: 'السجل مش موجود.', en: 'Record not found.' },
   HAS_HISTORY: { ar: 'عليه بيانات مرتبطة، مش ينفع يتحذف نهائي. استخدم الأرشفة.', en: 'It has history attached, so it cannot be deleted. Archive it instead.' },
+  confirm_mismatch: { ar: 'الاسم اللي اتكتب مش مطابق لاسم السجل، مفيش حذف.', en: 'The typed name does not match this record, so nothing was deleted.' },
   ARCHIVE_PERMISSION_REQUIRED: { ar: 'مش معاك صلاحية الأرشفة.', en: 'You do not have the archive permission.' },
   INVALID_ARCHIVE_REQUEST: { ar: 'طلب أرشفة غير صحيح.', en: 'Invalid archive request.' },
   phone_used: { ar: 'الموبايل ده مسجل لمشير تاني.', en: 'Another counsellor already has this phone.' },
