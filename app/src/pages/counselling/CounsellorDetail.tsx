@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { todayISO, useLoad } from '../../lib/data';
 import { Chip, Notice, Spinner } from '../../components/ui';
+import { useAsk } from '../../components/prompt';
 import { PrintHead, printPage, useDrawerPrint } from '../../components/print';
-import { answerNotice, callCns, cairoISO, CnsAvatar, PHOTO_BUCKET, sessionFlagNames, sessionKindOf, SHARE_OPTIONS, useL, type CnsSessionKind, type Msg } from './common';
+import { answerNotice, callCns, cairoISO, CnsAvatar, historyRefusal, PHOTO_BUCKET, sessionFlagNames, sessionKindOf, SHARE_OPTIONS, useL, type CnsSessionKind, type Msg } from './common';
 
 type Price = { id: number; session_type: string; hourly_price: number; effective_from: string; reason: string | null };
 type Slot = { availability_id: string; kind: string; weekday: number | null; on_date: string | null; start_time: string | null; end_time: string | null; location_name: string | null; is_active: boolean };
@@ -20,6 +21,7 @@ export function CounsellorDetail({ therapistId, onClose, onChanged }:
   { therapistId: string; onClose: () => void; onChanged: (m: Msg) => void }) {
   useDrawerPrint();
   const { L, ar, f } = useL();
+  const ask = useAsk();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [edit, setEdit] = useState<{ full_name: string; phone: string; share: string; married_only: boolean; accepts_individual: boolean; accepts_couple: boolean; min_age: string; max_age: string; notes: string; description: string } | null>(null);
@@ -70,6 +72,35 @@ export function CounsellorDetail({ therapistId, onClose, onChanged }:
     setMsg(n);
     if (r.ok) { await reload(); onChanged(n); }
     return r;
+  };
+
+  /* الحذف النهائي: مش بيرجع، فبيتأكد بالاسم مكتوب. المركز نفسه بيرفض لو المشير عليه جلسات أو فلوس،
+     وبيرجّع الأرقام عشان الشاشة تقول اللي متعلق بيه بالظبط. */
+  const remove = async () => {
+    const name = data?.me?.full_name ?? '';
+    const typed = await ask({
+      title: L('حذف المشير نهائي', 'Delete the counsellor for good'),
+      label: L('اكتب اسم المشير زي ما هو مكتوب', 'Type the counsellor name exactly'),
+      hint: L('الحذف مش بيرجع تاني. لو عليه جلسات أو فلوس، المركز هيرفض ويقولك عليه إيه.',
+              'This cannot be undone. If the record has sessions or money, it is refused and you are told what is attached.'),
+      placeholder: name,
+      required: true,
+      confirm: L('احذف نهائي', 'Delete for good'),
+    });
+    if (typed == null) return;
+    if (typed.trim() !== name.trim()) {
+      setMsg({ kind: 'error', text: L('الاسم مش مطابق، مفيش حذف.', 'The name does not match, so nothing was deleted.') });
+      return;
+    }
+    setBusy(true);
+    const r = await callCns('cns_counsellor_delete', { p_therapist_id: therapistId });
+    setBusy(false);
+    if (r.ok) {
+      onChanged({ kind: 'success', text: L('المشير اتحذف نهائي.', 'The counsellor was deleted for good.') });
+      onClose();
+      return;
+    }
+    setMsg({ kind: 'error', text: r.code === 'HAS_HISTORY' ? historyRefusal(r, ar, f.money) : answerNotice(r, ar).text });
   };
 
   return (
@@ -203,6 +234,17 @@ export function CounsellorDetail({ therapistId, onClose, onChanged }:
                           p_max_age: edit?.max_age ? Number(edit.max_age) : null, p_notes: edit?.notes || null,
                           p_description: edit?.description ?? '', p_photo_path: photoPath,
                         })}>{L('حفظ', 'Save')}</button>
+              </div>
+
+              {/* الحذف النهائي لوحده تحت، بعيد عن زرار الحفظ — مش عايزين ضغطة غلط تمسح مشير */}
+              <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
+                <button className="btn btn--danger-ghost btn--small" disabled={busy || !data.perms?.can_archive_counsellors}
+                        title={data.perms?.can_archive_counsellors ? L('حذف نهائي — مش بيرجع', 'Delete for good — cannot be undone')
+                                                                   : L('مش معاك صلاحية الأرشفة', 'No archive permission')}
+                        onClick={remove}>
+                  {L('حذف نهائي', 'Delete for good')}</button>
+                <span className="muted small">{L('الحذف النهائي مش بيرجع. لو المشير عليه جلسات أو فلوس، المركز هيرفض ويقولك عليه إيه — استخدم الأرشفة.',
+                                                     'A permanent delete cannot be undone. If the counsellor has sessions or money, it is refused and you are told what is attached — use Archive.')}</span>
               </div>
 
               <h3 className="h3">{L('الأسعار', 'Prices')}</h3>

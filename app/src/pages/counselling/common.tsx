@@ -146,6 +146,57 @@ export function answerNotice(r: Record<string, unknown>, ar: boolean): { kind: '
   return { kind: 'error', text: cnsErrorText(String(r.code ?? ''), String(r.msg ?? ''), ar) };
 }
 
+/** Arabic counts read badly with a bare number: 1 جلسة, 2 جلستان, 3 جلسات, 14 جلسة. */
+function arCount(n: number, one: string, two: string, few: string, many: string): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${many}`;
+}
+
+/**
+ * A permanent delete is refused when the record has history. The database sends the counts, so the
+ * screen says exactly what is attached and what it is worth instead of a generic "cannot delete".
+ */
+export function historyRefusal(r: Record<string, unknown>, ar: boolean,
+                               money: (v: number | string | null | undefined) => string): string {
+  const d = (r.dependents ?? {}) as Record<string, unknown>;
+  const n = (k: string) => Number(d[k] ?? 0) || 0;
+  const parts: string[] = [];
+  const sessions = n('sessions');
+  const attended = n('attended');
+  if (sessions > 0) {
+    parts.push(ar
+      ? `${arCount(sessions, 'جلسة واحدة', 'جلستان', 'جلسات', 'جلسة')}${attended > 0 ? ` (${attended} حضرت)` : ''}`
+      : `${sessions} session${sessions === 1 ? '' : 's'}${attended > 0 ? ` (${attended} attended)` : ''}`);
+  }
+  if (n('payments') > 0) parts.push(ar ? `دفعات ${money(n('payments'))}` : `${money(n('payments'))} in payments`);
+  if (n('settlements') > 0) {
+    parts.push(ar
+      ? `${arCount(n('settlements'), 'تسوية واحدة', 'تسويتان', 'تسويات', 'تسوية')}${n('settled') > 0 ? ` بـ${money(n('settled'))}` : ''}`
+      : `${n('settlements')} settlement${n('settlements') === 1 ? '' : 's'}${n('settled') > 0 ? ` (${money(n('settled'))})` : ''}`);
+  }
+  if (n('violations') > 0) {
+    parts.push(ar ? arCount(n('violations'), 'مخالفة واحدة', 'مخالفتان', 'مخالفات', 'مخالفة')
+                  : `${n('violations')} violation${n('violations') === 1 ? '' : 's'}`);
+  }
+  if (n('waiting') > 0) {
+    parts.push(ar ? arCount(n('waiting'), 'صف واحد في قائمة الانتظار', 'صفّان في قائمة الانتظار', 'صفوف في قائمة الانتظار', 'صف في قائمة الانتظار')
+                  : `${n('waiting')} on the waiting list`);
+  }
+  if (n('messages') > 0) {
+    parts.push(ar ? arCount(n('messages'), 'رسالة متسجلة', 'رسالتان متسجلتان', 'رسائل متسجلة', 'رسالة متسجلة')
+                  : `${n('messages')} logged message${n('messages') === 1 ? '' : 's'}`);
+  }
+  if (n('merged_into_me') > 0) {
+    parts.push(ar ? `${n('merged_into_me')} سجل مدموج فيه` : `${n('merged_into_me')} record(s) merged into it`);
+  }
+  const list = parts.join(ar ? '، و' : ', ');
+  return ar
+    ? `مش ينفع يتحذف نهائي: عليه ${list}. الحذف هيضيّع الحسابات والتقارير، فاستخدم الأرشفة بدل الحذف.`
+    : `It cannot be deleted: it has ${list}. Deleting would break the accounts and the reports, so archive it instead.`;
+}
+
 export type CnsSession = {
   booking_id: string; session_date: string; starts_at: string; ends_at: string; duration_minutes: number;
   status: string; session_type: string; beneficiary_id: string; beneficiary_name: string; beneficiary_age: number | null;

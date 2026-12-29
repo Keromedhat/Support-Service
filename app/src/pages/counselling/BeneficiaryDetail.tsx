@@ -4,7 +4,7 @@ import { useLoad } from '../../lib/data';
 import { Chip, Notice, Spinner } from '../../components/ui';
 import { useAsk } from '../../components/prompt';
 import { PrintHead, printPage, useDrawerPrint } from '../../components/print';
-import { answerNotice, callCns, useL, STATUS, type CnsSession, type Msg } from './common';
+import { answerNotice, callCns, historyRefusal, useL, STATUS, type CnsSession, type Msg } from './common';
 
 type Phone = { id: string; phone: string; owner: string; is_primary: boolean };
 type Violation = { violation_id: string; kind: string; occurred_at: string; ban_until: string | null; waived_at: string | null; is_active: boolean };
@@ -63,6 +63,35 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
     setMsg(n);
     if (r.ok) { await reload(); onChanged(n); }
     return r;
+  };
+
+  /* الحذف النهائي: مش بيرجع، فبيتأكد بالاسم مكتوب. المركز نفسه بيرفض لو عليه جلسات أو فلوس أو مخالفات،
+     وبيرجّع الأرقام عشان الشاشة تقول اللي متعلق بيه بالظبط. */
+  const remove = async () => {
+    const name = data?.me?.full_name ?? '';
+    const typed = await ask({
+      title: L('حذف المستفيد نهائي', 'Delete the beneficiary for good'),
+      label: L('اكتب اسم المستفيد زي ما هو مكتوب', 'Type the beneficiary name exactly'),
+      hint: L('الحذف مش بيرجع تاني. لو عليه جلسات أو فلوس أو مخالفات، المركز هيرفض ويقولك عليه إيه.',
+              'This cannot be undone. If the record has sessions, money or violations, it is refused and you are told what is attached.'),
+      placeholder: name,
+      required: true,
+      confirm: L('احذف نهائي', 'Delete for good'),
+    });
+    if (typed == null) return;
+    if (typed.trim() !== name.trim()) {
+      setMsg({ kind: 'error', text: L('الاسم مش مطابق، مفيش حذف.', 'The name does not match, so nothing was deleted.') });
+      return;
+    }
+    setBusy(true);
+    const r = await callCns('cns_beneficiary_delete', { p_beneficiary_id: beneficiaryId });
+    setBusy(false);
+    if (r.ok) {
+      onChanged({ kind: 'success', text: L('المستفيد اتحذف نهائي.', 'The beneficiary was deleted for good.') });
+      onClose();
+      return;
+    }
+    setMsg({ kind: 'error', text: r.code === 'HAS_HISTORY' ? historyRefusal(r, ar, f.money) : answerNotice(r, ar).text });
   };
 
   return (
@@ -198,6 +227,17 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
                   {data.me.archived_at ? L('استعادة من الأرشيف', 'Restore') : L('أرشفة', 'Archive')}</button>
               </div>
               {!data.perms?.can_archive_beneficiaries && <p className="muted small">{L('صلاحية الأرشفة بتتظبط من صلاحيات المستخدم في المركز.', 'The archive permission is set on the account in the centre.')}</p>}
+
+              {/* الحذف النهائي تحت، لوحده — مش عايزين ضغطة غلط تمسح مستفيد */}
+              <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
+                <button className="btn btn--danger-ghost btn--small" disabled={busy || !data.perms?.can_archive_beneficiaries}
+                        title={data.perms?.can_archive_beneficiaries ? L('حذف نهائي — مش بيرجع', 'Delete for good — cannot be undone')
+                                                                   : L('مش معاك صلاحية الأرشفة', 'No archive permission')}
+                        onClick={remove}>
+                  {L('حذف نهائي', 'Delete for good')}</button>
+                <span className="muted small">{L('الحذف النهائي مش بيرجع. لو المستفيد عليه جلسات أو فلوس أو مخالفات، المركز هيرفض ويقولك عليه إيه — استخدم الأرشفة.',
+                                                     'A permanent delete cannot be undone. If the beneficiary has sessions, money or violations, it is refused and you are told what is attached — use Archive.')}</span>
+              </div>
             </>
           )}
         </div>
