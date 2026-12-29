@@ -39,15 +39,11 @@ import { Targets } from './pages/managers/Targets';
 import { DashCourses } from './pages/managers/dash/DashCourses';
 import { DashMoney } from './pages/managers/dash/DashMoney';
 import { CoursePages } from './pages/coursesite/CoursePages';
-import { CounsellingHome } from './pages/counselling/CounsellingHome';
-import { Sessions } from './pages/counselling/Sessions';
 import { Beneficiaries } from './pages/counselling/Beneficiaries';
 import { Counsellors } from './pages/counselling/Counsellors';
 import { Money as CounsellingMoney } from './pages/counselling/Money';
-import { Settlements } from './pages/counselling/Settlements';
 import { Archive as CounsellingArchive } from './pages/counselling/Archive';
 import { CounsellingReport } from './pages/counselling/CounsellingReport';
-import { Violations } from './pages/counselling/Violations';
 import { Activity as CnsActivity } from './pages/counselling/Activity';
 import { CombinedReport } from './pages/managers/dash/CombinedReport';
 import { DashCentre } from './pages/managers/dash/DashCentre';
@@ -133,21 +129,23 @@ function AppRoutes() {
         <Route path="service/dashboard" element={<Allow part="Service"><ServiceDashboard /></Allow>} />
         <Route path="service/applications" element={<Allow part="Service"><Applications queue="service" /></Allow>} />
         {/* the centre: the same screens for the counselling account and for a combined account */}
-        <Route path="counselling" element={<Allow part="Counselling"><CounsellingHome /></Allow>} />
-        <Route path="counselling/sessions" element={<Allow part="Counselling"><Sessions /></Allow>} />
+        {/* The centre's sidebar no longer carries these four: they stay as routes so an old link still lands
+            somewhere sensible - the dashboard, or the accounts screen for the payouts. */}
+        <Route path="counselling" element={<Allow part="Counselling"><Navigate to="/counselling/dashboard" replace /></Allow>} />
+        <Route path="counselling/sessions" element={<Allow part="Counselling"><Navigate to="/counselling/dashboard" replace /></Allow>} />
         <Route path="counselling/combined" element={<Allow part="Counselling" manager><CombinedReport /></Allow>} />
         <Route path="counselling/dashboard" element={<Allow part="Counselling"><CnsDashboard /></Allow>} />
         <Route path="counselling/beneficiaries" element={<Allow part="Counselling"><Beneficiaries /></Allow>} />
         <Route path="counselling/counsellors" element={<Allow part="Counselling"><Counsellors /></Allow>} />
         <Route path="counselling/money" element={<Allow part="Counselling"><CounsellingMoney /></Allow>} />
-        <Route path="counselling/settlements" element={<Allow part="Counselling"><Settlements /></Allow>} />
-        <Route path="counselling/violations" element={<Allow part="Counselling"><Violations /></Allow>} />
+        <Route path="counselling/settlements" element={<Allow part="Counselling"><Navigate to="/counselling/money" replace /></Allow>} />
+        <Route path="counselling/violations" element={<Allow part="Counselling"><Navigate to="/counselling/dashboard" replace /></Allow>} />
         <Route path="counselling/activity" element={<Allow part="Counselling"><CnsActivity /></Allow>} />
         <Route path="counselling/archive" element={<Allow part="Counselling"><CounsellingArchive /></Allow>} />
         <Route path="counselling/reports" element={<Allow part="Counselling"><CounsellingReport /></Allow>} />
         <Route path="counselling/applications" element={<Allow part="Counselling"><Applications queue="counselling" /></Allow>} />
         <Route path="counselling/cash" element={<Navigate to="/counselling/money" replace />} />
-        <Route path="counselling/*" element={<Allow part="Counselling"><Navigate to="/counselling" replace /></Allow>} />
+        <Route path="counselling/*" element={<Allow part="Counselling"><Navigate to="/counselling/dashboard" replace /></Allow>} />
         <Route path="managers" element={<Navigate to="/managers/dashboard" replace />} />
         <Route path="managers/dashboard" element={<Allow part="Manager"><DashFrame /></Allow>}>
           <Route index element={<DashHome />} />
