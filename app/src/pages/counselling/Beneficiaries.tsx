@@ -104,7 +104,7 @@ export function Beneficiaries() {
 
       {open && <BeneficiaryDetail beneficiaryId={open} onClose={() => setOpen(null)} onChanged={async (m) => { setMsg(m); await reload(); }} />}
       {adding && <BeneficiaryForm onClose={() => setAdding(false)}
-                                  onSaved={async () => { setAdding(false); setMsg({ kind: 'success', text: L('اتضاف المستفيد.', 'Beneficiary added.') }); await reload(); }} />}
+                                  onSaved={async (m) => { setAdding(false); setMsg(m ?? { kind: 'success', text: L('اتضاف المستفيد.', 'Beneficiary added.') }); await reload(); }} />}
     </>
   );
 }
