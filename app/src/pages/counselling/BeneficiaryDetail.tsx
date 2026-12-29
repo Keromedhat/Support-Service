@@ -1,0 +1,207 @@
+import { useState } from 'react';
+import { supabase } from '../../lib/supabase';
+import { useLoad } from '../../lib/data';
+import { Chip, Notice, Spinner } from '../../components/ui';
+import { useAsk } from '../../components/prompt';
+import { PrintHead, printPage, useDrawerPrint } from '../../components/print';
+import { answerNotice, callCns, useL, STATUS, type CnsSession, type Msg } from './common';
+
+type Phone = { id: string; phone: string; owner: string; is_primary: boolean };
+type Violation = { violation_id: string; kind: string; occurred_at: string; ban_until: string | null; waived_at: string | null; is_active: boolean };
+
+/** One beneficiary's whole file: details, phones, sessions, money, violations, merge and archive. */
+export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
+  { beneficiaryId: string; onClose: () => void; onChanged: (m: Msg) => void }) {
+  useDrawerPrint();
+  const { L, ar, f } = useL();
+  const ask = useAsk();
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [edit, setEdit] = useState({ full_name: '', age: '', is_married: '', guardian: '', notes: '' });
+  const [phone, setPhone] = useState({ phone: '', owner: 'self', primary: false });
+  const [mergeInto, setMergeInto] = useState('');
+  const [loaded, setLoaded] = useState(false);
+
+  const { data, loading, error, reload } = useLoad(async () => {
+    const [me, phones, sessions, violations, money, perms, others] = await Promise.all([
+      supabase.from('cns_beneficiaries').select('*').eq('beneficiary_id', beneficiaryId).single(),
+      supabase.from('cns_beneficiary_phones').select('*').eq('beneficiary_id', beneficiaryId).order('is_primary', { ascending: false }),
+      supabase.from('cns_sessions').select('*').eq('beneficiary_id', beneficiaryId).order('starts_at', { ascending: false }).limit(100),
+      supabase.from('cns_beneficiary_violations').select('*').eq('beneficiary_id', beneficiaryId).order('occurred_at', { ascending: false }),
+      callCns('cns_beneficiary_summary', { p_beneficiary_id: beneficiaryId }),
+      supabase.from('cns_my_permissions').select('*').single(),
+      supabase.from('cns_beneficiaries').select('beneficiary_id,full_name').neq('beneficiary_id', beneficiaryId).order('full_name').limit(1000),
+    ]);
+    return {
+      me: me.data as { beneficiary_id: string; full_name: string; person_code: string | null; age: number | null; is_married: boolean | null;
+        guardian_name: string | null; notes: string | null; is_active: boolean; archived_at: string | null; is_banned: boolean;
+        sessions_total: number; sessions_attended: number; outstanding: number; phone: string | null } | null,
+      phones: (phones.data as Phone[]) ?? [],
+      sessions: (sessions.data as CnsSession[]) ?? [],
+      violations: (violations.data as Violation[]) ?? [],
+      money,
+      perms: perms.data as { can_archive_beneficiaries: boolean } | null,
+      others: (others.data as { beneficiary_id: string; full_name: string }[]) ?? [],
+      loadError: me.error?.message ?? '',
+    };
+  }, [beneficiaryId]);
+
+  if (data && !loaded && data.me) {
+    setLoaded(true);
+    setEdit({
+      full_name: data.me.full_name ?? '', age: data.me.age == null ? '' : String(data.me.age),
+      is_married: data.me.is_married == null ? '' : String(data.me.is_married),
+      guardian: data.me.guardian_name ?? '', notes: data.me.notes ?? '',
+    });
+  }
+
+  const run = async (name: string, args: Record<string, unknown>) => {
+    setBusy(true);
+    const r = await callCns(name, args);
+    setBusy(false);
+    const n = answerNotice(r, ar);
+    setMsg(n);
+    if (r.ok) { await reload(); onChanged(n); }
+    return r;
+  };
+
+  return (
+    <div className="drawer" role="dialog" aria-modal="true">
+      <div className="drawer__scrim" onClick={onClose} />
+      <section className="drawer__panel drawer__panel--wide">
+        <header className="drawer__head">
+          <div><h2 className="drawer__title">{data?.me?.full_name ?? L('ملف المستفيد', 'Beneficiary file')}</h2>
+            <div className="muted small">{data?.me?.person_code ?? ''} {data?.me?.is_banned ? L('— موقوف', '— banned') : ''}</div></div>
+          <span className="row" style={{ gap: 6 }}>
+            <button className="btn btn--ghost btn--small no-print" onClick={printPage}>{L('طباعة', 'Print')}</button>
+            <button className="drawer__close" onClick={onClose} aria-label={L('إغلاق', 'Close')}>×</button>
+          </span>
+        </header>
+        <div className="drawer__body">
+          <PrintHead title={L('ملف المستفيد', 'Beneficiary file')} subtitle={data?.me?.full_name ?? ''} />
+          {(error || data?.loadError) && <Notice kind="error">{error || data?.loadError}</Notice>}
+          {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+          {loading && !data ? <Spinner /> : !data?.me ? <Notice kind="error">{L('المستفيد مش موجود.', 'Beneficiary not found.')}</Notice> : (
+            <>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+                <Chip tone="blue">{L('جلسات', 'Sessions')}: {f.number(data.me.sessions_total)}</Chip>
+                <Chip tone="green">{L('حضر', 'Attended')}: {f.number(data.me.sessions_attended)}</Chip>
+                <Chip tone={Number(data.me.outstanding) > 0 ? 'red' : 'neutral'}>{L('متأخرات', 'Outstanding')}: {f.money(data.me.outstanding)}</Chip>
+                {data.me.archived_at && <Chip tone="grey">{L('مؤرشف', 'Archived')}</Chip>}
+              </div>
+
+              <h3 className="h3">{L('البيانات', 'The details')}</h3>
+              <div className="grid2">
+                <label className="field"><span className="field__label">{L('الاسم', 'Name')}</span>
+                  <input className="field__input" value={edit.full_name} onChange={(e) => setEdit({ ...edit, full_name: e.target.value })} /></label>
+                <label className="field"><span className="field__label">{L('السن', 'Age')}</span>
+                  <input className="field__input" inputMode="numeric" value={edit.age} onChange={(e) => setEdit({ ...edit, age: e.target.value })} /></label>
+                <label className="field"><span className="field__label">{L('الحالة الاجتماعية', 'Marital status')}</span>
+                  <select className="field__input field__select" value={edit.is_married} onChange={(e) => setEdit({ ...edit, is_married: e.target.value })}>
+                    <option value="">{L('غير معروف', 'Unknown')}</option>
+                    <option value="true">{L('متزوج', 'Married')}</option>
+                    <option value="false">{L('أعزب', 'Single')}</option>
+                  </select></label>
+                <label className="field"><span className="field__label">{L('ولي الأمر', 'Guardian')}</span>
+                  <input className="field__input" value={edit.guardian} onChange={(e) => setEdit({ ...edit, guardian: e.target.value })} /></label>
+              </div>
+              <label className="field"><span className="field__label">{L('ملاحظات', 'Notes')}</span>
+                <textarea className="field__input field__textarea" rows={2} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></label>
+              <div className="row" style={{ justifyContent: 'flex-end' }}>
+                <button className="btn btn--primary btn--small" disabled={busy}
+                        onClick={() => run('cns_beneficiary_update', {
+                          p_beneficiary_id: beneficiaryId, p_full_name: edit.full_name || null,
+                          p_age: edit.age ? Number(edit.age) : null,
+                          p_is_married: edit.is_married === '' ? null : edit.is_married === 'true',
+                          p_guardian: edit.guardian || null, p_notes: edit.notes || null,
+                        })}>{L('حفظ البيانات', 'Save')}</button>
+              </div>
+
+              <h3 className="h3">{L('الموبايلات', 'Phones')}</h3>
+              <table className="table">
+                <thead><tr><th>{L('الموبايل', 'Phone')}</th><th>{L('صاحب الرقم', 'Owner')}</th><th>{L('أساسي', 'Primary')}</th></tr></thead>
+                <tbody>
+                  {data.phones.length === 0 ? <tr><td colSpan={3} className="muted">{L('مفيش موبايلات مسجلة', 'No phones')}</td></tr>
+                    : data.phones.map((p) => (
+                      <tr key={p.id}><td><bdi className="mono">{p.phone}</bdi></td>
+                        <td>{p.owner === 'guardian' ? L('ولي أمر', 'Guardian') : L('صاحب الملف', 'The beneficiary')}</td>
+                        <td>{p.is_primary ? <Chip tone="green">{L('أساسي', 'Primary')}</Chip> : '—'}</td></tr>
+                    ))}
+                </tbody>
+              </table>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                <label className="field" style={{ maxWidth: 190 }}><span className="field__label">{L('رقم جديد', 'New phone')}</span>
+                  <input className="field__input" value={phone.phone} onChange={(e) => setPhone({ ...phone, phone: e.target.value })} /></label>
+                <label className="field" style={{ maxWidth: 170 }}><span className="field__label">{L('صاحب الرقم', 'Owner')}</span>
+                  <select className="field__input field__select" value={phone.owner} onChange={(e) => setPhone({ ...phone, owner: e.target.value })}>
+                    <option value="self">{L('صاحب الملف', 'The beneficiary')}</option>
+                    <option value="guardian">{L('ولي أمر', 'Guardian')}</option>
+                  </select></label>
+                <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={phone.primary}
+                  onChange={(e) => setPhone({ ...phone, primary: e.target.checked })} />{L('أساسي', 'Primary')}</label>
+                <button className="btn btn--ghost btn--small" disabled={busy || !phone.phone}
+                        onClick={async () => { await run('cns_phone_add', { p_beneficiary_id: beneficiaryId, p_phone: phone.phone, p_owner: phone.owner, p_is_primary: phone.primary }); setPhone({ phone: '', owner: 'self', primary: false }); }}>
+                  {L('أضف الرقم', 'Add')}</button>
+              </div>
+
+              <h3 className="h3">{L('الجلسات', 'Sessions')}</h3>
+              {data.sessions.length === 0 ? <p className="muted small">{L('مفيش جلسات.', 'No sessions.')}</p> : (
+                <table className="table">
+                  <thead><tr><th>{L('الوقت', 'When')}</th><th>{L('المشير', 'Counsellor')}</th><th>{L('الحالة', 'Status')}</th><th>{L('المطلوب', 'Due')}</th><th>{L('المدفوع', 'Paid')}</th></tr></thead>
+                  <tbody>
+                    {data.sessions.slice(0, 30).map((s) => {
+                      const st = STATUS[s.status] ?? { ar: s.status, en: s.status, tone: 'grey' };
+                      return (
+                        <tr key={s.booking_id}><td><bdi className="mono">{f.dateTime(s.starts_at)}</bdi></td>
+                          <td>{s.therapist_name}</td><td><Chip tone={st.tone as never}>{ar ? st.ar : st.en}</Chip></td>
+                          <td>{s.amount_due == null ? '—' : f.money(s.amount_due)}</td><td>{f.money(s.paid)}</td></tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+
+              <h3 className="h3">{L('المخالفات', 'Violations')}</h3>
+              {data.violations.length === 0 ? <p className="muted small">{L('مفيش مخالفات.', 'No violations.')}</p> : (
+                <table className="table">
+                  <thead><tr><th>{L('النوع', 'Kind')}</th><th>{L('التاريخ', 'When')}</th><th>{L('الإيقاف لحد', 'Banned until')}</th><th /></tr></thead>
+                  <tbody>
+                    {data.violations.map((v) => (
+                      <tr key={v.violation_id}>
+                        <td>{v.kind === 'late_cancel' ? L('إلغاء متأخر', 'Late cancel') : v.kind === 'no_show' ? L('عدم حضور', 'No-show') : v.kind}</td>
+                        <td className="muted small">{f.dateTime(v.occurred_at)}</td>
+                        <td>{v.waived_at ? <Chip tone="green">{L('ملغاة', 'Waived')}</Chip> : v.ban_until ? f.dateTime(v.ban_until) : '—'}</td>
+                        <td className="row" style={{ justifyContent: 'flex-end' }}>
+                          {!v.waived_at && <button className="btn btn--ghost btn--small" disabled={busy}
+                            onClick={async () => { const reason = await ask({ title: L('سبب إلغاء المخالفة', 'Reason to waive'), label: L('السبب', 'Reason'), multiline: true }); if (reason != null) await run('cns_violation_waive_by_id', { p_violation_id: v.violation_id, p_reason: reason || 'عذر' }); }}>
+                            {L('الغِ المخالفة', 'Waive')}</button>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+
+              <h3 className="h3">{L('الملف والحساب', 'File and account')}</h3>
+              <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                <label className="field" style={{ minWidth: 260 }}><span className="field__label">{L('دمج في مستفيد تاني (لو مكرر)', 'Merge into another beneficiary (duplicate)')}</span>
+                  <select className="field__input field__select" value={mergeInto} onChange={(e) => setMergeInto(e.target.value)}>
+                    <option value="">{L('اختر', 'Choose')}</option>
+                    {data.others.map((b) => <option key={b.beneficiary_id} value={b.beneficiary_id}>{b.full_name}</option>)}
+                  </select></label>
+                <button className="btn btn--ghost btn--small" disabled={busy || !mergeInto}
+                        onClick={async () => { const reason = await ask({ title: L('سبب الدمج', 'Reason for the merge'), label: L('السبب', 'Reason'), defaultValue: 'تكرار' }); if (reason != null) await run('cns_beneficiary_merge', { p_from: beneficiaryId, p_into: mergeInto, p_reason: reason }); }}>
+                  {L('دمج', 'Merge')}</button>
+                <button className="btn btn--ghost btn--small" disabled={busy || !data.perms?.can_archive_beneficiaries}
+                        title={data.perms?.can_archive_beneficiaries ? '' : L('مش معاك صلاحية الأرشفة', 'No archive permission')}
+                        onClick={() => run('cns_archive', { p_kind: 'beneficiary', p_id: beneficiaryId, p_archived: !data.me!.archived_at })}>
+                  {data.me.archived_at ? L('استعادة من الأرشيف', 'Restore') : L('أرشفة', 'Archive')}</button>
+              </div>
+              {!data.perms?.can_archive_beneficiaries && <p className="muted small">{L('صلاحية الأرشفة بتتظبط من صلاحيات المستخدم في المركز.', 'The archive permission is set on the account in the centre.')}</p>}
+            </>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

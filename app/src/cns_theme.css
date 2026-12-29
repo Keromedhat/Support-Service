@@ -1,0 +1,286 @@
+/* =====================================================================================
+   The counselling part, dressed like the standalone Support-Counselling site (v6.3).
+   Everything here is scoped to [data-part="counselling"], so the courses side and the managers
+   side keep their own look. Nothing about the data, the routes or the permissions changes: this
+   file only re-paints the pieces the screens already use (cards, tables, chips, buttons, tabs).
+   ===================================================================================== */
+
+/* ---------- 1. the site's own palette, in place of the app's ---------- */
+[data-part="counselling"] {
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --border: #dce2ea;
+  --text: #24384d;
+  --muted: #596b7e;
+
+  --primary: #153e70;          /* the site's brand navy */
+  --primary-dark: #102f57;
+  --primary-deep: #153e70;
+  --primary-light: #e5ebf5;
+  --accent: #2f6fb0;
+  --accent-light: #e5ebf5;
+
+  --success: #2b7a4b;
+  --success-light: #e3f3ea;
+  --attention: #9a6208;
+  --attention-dark: #7a4d05;
+  --attention-light: #fbf0d9;
+  --attention-border: #ecd9b0;
+
+  --radius: 14px;
+  --radius-small: 10px;
+  --shadow: 0 1px 2px rgba(21, 62, 112, .05);
+  --font: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+}
+[data-part="counselling"] .page { max-width: 1220px; padding: 1.5rem clamp(1rem, 2.6vw, 2rem) 3rem; }
+
+/* ---------- 2. the side menu: flat brand navy, rounded active row with the accent bar ---------- */
+[data-part="counselling"] .sidebar { background: #153e70; padding: 1rem .8rem; gap: .8rem; }
+[data-part="counselling"] .sidebar__brand { border-bottom-color: rgba(255, 255, 255, .14); padding-bottom: .9rem; }
+[data-part="counselling"] .navlink { border-radius: 12px; min-height: 46px; font-weight: 600; color: rgba(255, 255, 255, .85); }
+[data-part="counselling"] .navlink:hover { background: rgba(255, 255, 255, .1); }
+[data-part="counselling"] .navlink.active { background: rgba(255, 255, 255, .16); }
+[data-part="counselling"] .navlink.active::before { background: #ffffff; border-radius: 4px; inset-inline-start: -.8rem; width: 3px; top: 12px; bottom: 12px; }
+[data-part="counselling"] .sidebar__foot { border-top-color: rgba(255, 255, 255, .14); }
+[data-part="counselling"] .me__avatar { background: #ffffff; color: #153e70; }
+
+/* ---------- 3. the head of every screen: one big title, one quiet line under it ---------- */
+[data-part="counselling"] .page__head { margin-bottom: 1.15rem; }
+[data-part="counselling"] .h1 { font-size: 1.85rem; font-weight: 700; color: #153e70; letter-spacing: -.01em; margin-bottom: .25rem; }
+[data-part="counselling"] .page__head .muted { font-size: .95rem; color: var(--muted); }
+[data-part="counselling"] .h2 { font-size: 1.15rem; color: #153e70; }
+[data-part="counselling"] .h3 { font-size: 1rem; color: #153e70; }
+
+/* the tab strip under the head is the same list the side menu already shows: the site has no such strip */
+[data-part="counselling"] .tabs { display: none; }
+
+/* ---------- 4. cards and their header strip ---------- */
+[data-part="counselling"] .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem 1.2rem; box-shadow: var(--shadow); }
+[data-part="counselling"] .card--flush { padding: 0; }
+[data-part="counselling"] .card-bar { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap;
+                                      padding: .85rem 1.1rem; border-bottom: 1px solid #edf1f6; background: #fff; border-radius: 14px 14px 0 0; }
+[data-part="counselling"] .card-bar b { font-size: 1.05rem; color: #153e70; font-weight: 700; }
+
+/* ---------- 5. the numbers at the top: white cards, quiet label, big navy figure ---------- */
+[data-part="counselling"] .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1.15rem; }
+[data-part="counselling"] .stat { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: .85rem 1rem;
+                                  display: flex; flex-direction: column; gap: .15rem; text-align: start; }
+@media (max-width: 900px) { [data-part="counselling"] .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-part="counselling"] .stat__label { font-size: .82rem; font-weight: 500; color: var(--muted); }
+[data-part="counselling"] .stat__value { font-size: 1.65rem; font-weight: 700; color: #153e70; line-height: 1.25; }
+[data-part="counselling"] .stats--compact .stat { background: #f7f9fc; }
+
+/* ---------- 6. tables: light header, calm lines, no shouting ---------- */
+[data-part="counselling"] .table { width: 100%; border-collapse: collapse; }
+[data-part="counselling"] .table th { background: #f7f9fc; color: var(--muted); font-size: .82rem; font-weight: 600; text-transform: none;
+                                      letter-spacing: 0; padding: .7rem 1rem; border-bottom: 1px solid #e7ecf3; white-space: nowrap; }
+[data-part="counselling"] .table td { padding: .75rem 1rem; font-size: .92rem; border-bottom: 1px solid #edf1f6; }
+[data-part="counselling"] .table tbody tr:last-child td { border-bottom: 0; }
+[data-part="counselling"] .table tbody tr:hover td { background: #fafbfd; }
+
+/* ---------- 7. chips, pills and the small labels ---------- */
+[data-part="counselling"] .chip { border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; font-weight: 600; }
+[data-part="counselling"] .chip::before { display: none; }
+[data-part="counselling"] .chip--neutral, [data-part="counselling"] .chip--grey { background: #e5ebf5; color: #596b7e; }
+[data-part="counselling"] .chip--blue { background: #e5ebf5; color: #153e70; }
+[data-part="counselling"] .chip--green { background: var(--success-light); color: var(--success); }
+[data-part="counselling"] .chip--amber { background: var(--attention-light); color: var(--attention); }
+[data-part="counselling"] .chip--red { background: var(--attention-light); color: var(--attention); border: 0; }
+[data-part="counselling"] .chip--red::before { content: ''; }
+
+/* ---------- 8. buttons ---------- */
+[data-part="counselling"] .btn { border-radius: 12px; font-weight: 600; min-height: 44px; }
+[data-part="counselling"] .btn--primary { background: #153e70; color: #fff; border: 1px solid #153e70; }
+[data-part="counselling"] .btn--primary:hover:not(:disabled) { background: #102f57; }
+[data-part="counselling"] .btn--ghost { background: #fff; border: 1px solid var(--border); color: #24384d; }
+[data-part="counselling"] .btn--ghost:hover { background: #f4f7fb; border-color: #cbd5e3; }
+[data-part="counselling"] .btn--small { min-height: 38px; border-radius: 10px; }
+[data-part="counselling"] .btn--danger { background: #24384d; color: #fff; border: 1px solid #24384d; }
+
+/* ---------- 9. fields, filters and the segmented switch ---------- */
+[data-part="counselling"] .field__input, [data-part="counselling"] .field__select { min-height: 46px; border-radius: 10px; border-color: var(--border); background: #fff; }
+[data-part="counselling"] .field__label { font-size: .82rem; color: var(--muted); font-weight: 500; }
+[data-part="counselling"] .segmented { background: #e9edf4; border-radius: 12px; padding: 4px; }
+[data-part="counselling"] .segmented button { border-radius: 9px; min-height: 38px; padding: 0 1rem; }
+[data-part="counselling"] .segmented button { color: #596b7e; font-weight: 600; }
+[data-part="counselling"] .segmented button:hover:not(.is-on) { color: #24384d; }
+[data-part="counselling"] .segmented button.is-on { background: #153e70; color: #fff; box-shadow: 0 1px 3px rgba(21, 62, 112, .28); }
+
+/* ---------- 10. notices, empty states, drawers ---------- */
+[data-part="counselling"] .notice { border-radius: 12px; font-size: .92rem; }
+[data-part="counselling"] .empty { padding: 2.5rem 1.5rem; color: var(--muted); }
+[data-part="counselling"] .drawer__panel { background: #eef1f6; }
+[data-part="counselling"] .drawer__head { background: #fff; border-bottom-color: var(--border); }
+[data-part="counselling"] .drawer__title { color: #153e70; font-weight: 700; }
+
+/* ---------- 11. a session row carries the colour of its state on the start edge ---------- */
+[data-part="counselling"] .cns-session { border-inline-start: 5px solid #e5ebf5; }
+[data-part="counselling"] .cns-session--attended { border-inline-start-color: #2b7a4b; }
+[data-part="counselling"] .cns-session--no_show { border-inline-start-color: var(--attention); }
+[data-part="counselling"] .cns-session--confirmed { border-inline-start-color: #153e70; }
+[data-part="counselling"] .cns-session--held { border-inline-start-color: #9a6208; }
+
+/* ---------- 12. wide screens: keep the reading column comfortable ---------- */
+@media (min-width: 1200px) {
+  [data-part="counselling"] .page { padding-inline: 2rem; }
+}
+
+/* ---------- 13. the counsellors screen: search, chips, then the cards ---------- */
+[data-part="counselling"] .cns-search { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: .7rem .9rem; margin-bottom: .7rem; }
+[data-part="counselling"] .cns-search .field__input { border: 0; background: transparent; padding-inline-start: 0; }
+[data-part="counselling"] .cns-search .field__input:focus { box-shadow: none; }
+[data-part="counselling"] .cns-chips { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .7rem; }
+[data-part="counselling"] .cns-chip { min-height: 40px; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--border);
+                                      background: #fff; color: var(--muted); font-weight: 600; cursor: pointer; }
+[data-part="counselling"] .cns-chip span { font-weight: 400; color: var(--muted); }
+[data-part="counselling"] .cns-chip.is-on { background: #24384d; border-color: #24384d; color: #fff; }
+[data-part="counselling"] .cns-chip.is-on span { color: rgba(255, 255, 255, .8); }
+[data-part="counselling"] .cns-add { width: 100%; margin-bottom: 1rem; justify-content: center; }
+[data-part="counselling"] .cns-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .9rem; }
+@media (max-width: 1200px) { [data-part="counselling"] .cns-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px) { [data-part="counselling"] .cns-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { [data-part="counselling"] .cns-cards { grid-template-columns: 1fr; } }
+[data-part="counselling"] .cns-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: .9rem 1rem;
+                                      display: flex; flex-direction: column; gap: .6rem; box-shadow: var(--shadow); }
+[data-part="counselling"] .cns-card__head { display: flex; align-items: center; gap: .6rem; }
+[data-part="counselling"] .cns-card__avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+                                              background: #e5ebf5; color: #153e70; }
+[data-part="counselling"] .cns-card__who { min-width: 0; display: flex; flex-direction: column; }
+[data-part="counselling"] .cns-card__who b { color: #24384d; font-weight: 700; }
+[data-part="counselling"] .cns-card__who .muted { font-size: .8rem; }
+[data-part="counselling"] .cns-card__chips { display: flex; gap: .35rem; flex-wrap: wrap; }
+[data-part="counselling"] .cns-card__rows { margin: 0; display: grid; gap: .3rem; }
+[data-part="counselling"] .cns-card__rows > div { display: flex; justify-content: space-between; gap: .5rem; font-size: .88rem; }
+[data-part="counselling"] .cns-card__rows dt { color: var(--muted); }
+[data-part="counselling"] .cns-card__rows dd { margin: 0; font-weight: 600; color: #24384d; font-variant-numeric: tabular-nums; }
+[data-part="counselling"] .cns-card__more { margin-top: auto; border: 0; background: none; padding: .3rem 0; color: #153e70;
+                                            font-weight: 700; text-align: start; cursor: pointer; }
+[data-part="counselling"] .cns-card__more:hover { text-decoration: underline; }
+
+/* ---------- 14. the money screen's period summary ---------- */
+[data-part="counselling"] .cns-summary { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.2rem 1.1rem;
+                                         margin-bottom: 1rem; box-shadow: var(--shadow); }
+[data-part="counselling"] .cns-summary h3 { margin: 0 0 .8rem; font-size: 1.05rem; color: #153e70; }
+[data-part="counselling"] .cns-summary__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; }
+@media (max-width: 760px) { [data-part="counselling"] .cns-summary__tiles { grid-template-columns: 1fr; } }
+[data-part="counselling"] .cns-tile { border: 1px solid var(--border); border-top: 3px solid #dce2ea; border-radius: 12px; padding: .7rem .9rem;
+                                      display: flex; flex-direction: column; gap: .15rem; }
+[data-part="counselling"] .cns-tile span { font-size: .82rem; color: var(--muted); }
+[data-part="counselling"] .cns-tile b { font-size: 1.3rem; color: #153e70; font-variant-numeric: tabular-nums; }
+[data-part="counselling"] .cns-tile--in { border-top-color: #2b7a4b; }
+[data-part="counselling"] .cns-tile--in b { color: #2b7a4b; }
+[data-part="counselling"] .cns-tile--out { border-top-color: var(--attention); }
+[data-part="counselling"] .cns-tile--out b { color: var(--attention); }
+[data-part="counselling"] .cns-tile--net { border-top-color: #153e70; }
+
+/* ---------- 15. the sessions screen as rows, like the centre site ---------- */
+[data-part="counselling"] .cns-slist { display: flex; flex-direction: column; gap: .4rem; padding: .7rem; }
+[data-part="counselling"] .cns-srow {
+  display: grid; grid-template-columns: 92px minmax(0, 1fr) auto auto; align-items: center; gap: .8rem;
+  padding: .6rem .9rem; background: #fff; border: 1px solid var(--border); border-radius: 12px;
+  position: relative; overflow: hidden;
+}
+[data-part="counselling"] .cns-srow::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 3px; background: #9fb0c4; }
+[data-part="counselling"] .cns-srow.st-held::before { background: #9a6208; }
+[data-part="counselling"] .cns-srow.st-confirmed::before { background: #153e70; }
+[data-part="counselling"] .cns-srow.st-attended::before { background: #2b7a4b; }
+[data-part="counselling"] .cns-srow.st-no_show::before { background: var(--attention); }
+[data-part="counselling"] .cns-srow.st-cancelled_by_therapist::before { background: var(--attention); }
+[data-part="counselling"] .cns-srow:hover { border-color: #a9bcd4; box-shadow: 0 4px 14px rgba(21, 62, 112, .08); }
+[data-part="counselling"] .cns-srow__time {
+  display: flex; flex-direction: column; gap: 1px;
+  border-inline-end: 1px solid #e8edf4; padding-inline-end: .6rem;
+}
+[data-part="counselling"] .cns-srow__time b { font-size: .95rem; color: #24384d; font-variant-numeric: tabular-nums; }
+[data-part="counselling"] .cns-srow__time small { font-size: .72rem; color: var(--muted); }
+[data-part="counselling"] .cns-srow__main { min-width: 0; }
+[data-part="counselling"] .cns-srow__main h3 { margin: 0 0 2px; font-size: .95rem; font-weight: 700; color: #24384d; }
+[data-part="counselling"] .cns-srow__main h3 small { font-weight: 400; font-size: .76rem; color: var(--muted); }
+[data-part="counselling"] .cns-srow__meta { font-size: .8rem; color: var(--muted); }
+[data-part="counselling"] .cns-srow__money { display: flex; gap: .9rem; flex-wrap: wrap; margin-top: .25rem; font-size: .8rem; color: var(--muted); }
+[data-part="counselling"] .cns-srow__money b { color: #24384d; font-variant-numeric: tabular-nums; }
+[data-part="counselling"] .cns-srow__money .rem b { color: var(--attention); }
+[data-part="counselling"] .cns-srow__money .rem.zero b { color: #2b7a4b; }
+[data-part="counselling"] .cns-srow__status { justify-self: end; }
+[data-part="counselling"] .cns-srow__acts { display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+[data-part="counselling"] .cns-srow__acts .btn { min-height: 34px; padding: 0 .7rem; font-size: .78rem; border-radius: 9px; }
+[data-part="counselling"] .cns-srow__acts .btn--ok { background: #2b7a4b; border: 1px solid #2b7a4b; color: #fff; }
+[data-part="counselling"] .cns-srow__acts .btn--ok:hover:not(:disabled) { background: #236b41; }
+[data-part="counselling"] .cns-srow__acts .btn--no { background: #fff; border: 1px solid var(--attention-border); color: var(--attention); }
+[data-part="counselling"] .cns-srow__acts .btn--no:hover:not(:disabled) { background: #fbe8e5; }
+@media (max-width: 760px) {
+  [data-part="counselling"] .cns-srow {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'time status' 'main main' 'acts acts';
+    gap: .45rem .6rem; padding: .7rem .8rem;
+  }
+  [data-part="counselling"] .cns-srow__time { grid-area: time; flex-direction: row; align-items: baseline; gap: .4rem; border: 0; padding: 0; }
+  [data-part="counselling"] .cns-srow__status { grid-area: status; }
+  [data-part="counselling"] .cns-srow__main { grid-area: main; }
+  [data-part="counselling"] .cns-srow__acts { grid-area: acts; justify-content: flex-start; }
+}
+/* the waiting list and the people an apology affected: one line each */
+[data-part="counselling"] .cns-tlist { display: flex; flex-direction: column; gap: .4rem; padding: .7rem; }
+[data-part="counselling"] .cns-trow {
+  display: flex; align-items: center; justify-content: space-between; gap: .8rem;
+  padding: .6rem .9rem; background: #fff; border: 1px solid var(--border); border-radius: 12px;
+}
+[data-part="counselling"] .cns-trow b { font-size: .95rem; color: #24384d; }
+[data-part="counselling"] .cns-trow b small { font-weight: 400; font-size: .76rem; color: var(--muted); }
+[data-part="counselling"] .cns-trow__meta { font-size: .8rem; color: var(--muted); }
+[data-part="counselling"] .cns-trow__acts { display: flex; gap: .35rem; flex-wrap: wrap; justify-content: flex-end; }
+[data-part="counselling"] .cns-trow__acts .btn { min-height: 34px; padding: 0 .7rem; font-size: .78rem; border-radius: 9px; }
+
+/* ---------- 16. the centre dashboard, like the site's home ---------- */
+[data-part="counselling"] .cns-slicers { display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; }
+[data-part="counselling"] .cns-slicers .bi-slicers { display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; }
+[data-part="counselling"] .cns-metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1rem; }
+@media (max-width: 1250px) { [data-part="counselling"] .cns-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 720px) { [data-part="counselling"] .cns-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+[data-part="counselling"] .cns-metric {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .3rem;
+  background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: .85rem .95rem;
+  box-shadow: var(--shadow);
+}
+[data-part="counselling"] .cns-metric__icon {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
+  background: #e7edf8; color: #153e70;
+}
+[data-part="counselling"] .cns-metric span:not(.cns-metric__icon) { font-size: .82rem; color: var(--muted); }
+[data-part="counselling"] .cns-metric b { font-size: 1.45rem; line-height: 1.3; color: #153e70; font-variant-numeric: tabular-nums; }
+[data-part="counselling"] .cns-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+@media (max-width: 980px) { [data-part="counselling"] .cns-panels { grid-template-columns: 1fr; } }
+[data-part="counselling"] .cns-panel {
+  background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.1rem;
+  box-shadow: var(--shadow); min-width: 0;
+}
+[data-part="counselling"] .cns-panel h2 { margin: 0; font-size: 1rem; color: #153e70; }
+[data-part="counselling"] .cns-panel--wide { grid-column: 1 / -1; }
+[data-part="counselling"] .cns-panel__legend { display: flex; gap: .9rem; font-size: .75rem; color: var(--muted); margin: .4rem 0 .8rem; }
+[data-part="counselling"] .cns-panel__legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: .3rem; }
+[data-part="counselling"] .cns-bars { display: grid; gap: .55rem; }
+[data-part="counselling"] .cns-bar { display: grid; grid-template-columns: minmax(64px, 22%) minmax(0, 1fr); gap: .5rem; align-items: center; }
+[data-part="counselling"] .cns-bar__label { font-size: .8rem; color: #24384d; overflow-wrap: anywhere; }
+[data-part="counselling"] .cns-bar__lines { display: grid; gap: .2rem; }
+[data-part="counselling"] .cns-bar__line { display: flex; align-items: center; gap: .4rem; }
+[data-part="counselling"] .cns-bar__track { height: 8px; background: #edf1f6; border-radius: 6px; flex: 1; overflow: hidden; }
+[data-part="counselling"] .cns-bar__track i { display: block; height: 100%; border-radius: 6px; }
+[data-part="counselling"] .cns-bar__line b { font-size: .72rem; color: var(--muted); min-width: 2.2rem; text-align: end; white-space: nowrap; }
+[data-part="counselling"] .cns-panel__empty { font-size: .85rem; color: var(--muted); padding: .6rem 0; }
+[data-part="counselling"] .cns-tiles2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .7rem 0 .9rem; }
+[data-part="counselling"] .cns-tscroll { overflow-x: auto; }
+[data-part="counselling"] .table .num { text-align: end; font-variant-numeric: tabular-nums; }
+
+/* ---------- 17. the counsellor's photo and description ---------- */
+[data-part="counselling"] .cns-avatar { flex: none; border-radius: 50%; object-fit: cover; background: #e7edf8;
+                                        border: 1px solid var(--border); display: inline-grid; place-items: center; }
+[data-part="counselling"] .cns-avatar--letter { color: #153e70; font-weight: 700; font-size: 1.05rem; }
+[data-part="counselling"] .cns-photo { display: flex; align-items: center; gap: .9rem; padding: .8rem .9rem;
+                                       border: 1px solid var(--border); border-radius: 12px; background: #fff; margin-bottom: .8rem; }
+[data-part="counselling"] .cns-photo__side { display: flex; flex-direction: column; gap: .3rem; }
+[data-part="counselling"] .cns-card__desc { margin: 0; font-size: .85rem; color: var(--muted); line-height: 1.6;
+                                            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

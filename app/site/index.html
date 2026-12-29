@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#113B6D" />
+    <meta name="description" content="Our courses: details, dates and prices. Booking and payment are with the centre." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Support Service – Courses</title>
+    <script>
+      /* apply the saved theme before anything is painted, so a reload never flashes the wrong one */
+      try {
+        var t = localStorage.getItem('ss-theme');
+        if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+        if (t === 'candle') document.documentElement.classList.add('is-candle');
+      } catch (e) { /* private mode: the default theme is fine */ }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>
