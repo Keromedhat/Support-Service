@@ -6,9 +6,10 @@ import { useAsk } from '../../components/prompt';
 import { answerNotice, callCns, CounsellingTabs, downloadCsv, PeriodBar, printBlock, uploadProof, useL, usePeriod, type CnsMoney, type Msg } from './common';
 import { cnsErrorText } from '../../lib/cnsErrors';
 import { buildMoneyXlsx } from './moneyExport';
+import { SessionRecord } from './SessionRecord';
 import { shortLabels, withoutRoot } from '../../lib/categoryPath';
 
-type Tab = 'ledger' | 'expenses' | 'donations' | 'accounts';
+type Tab = 'session' | 'ledger' | 'expenses' | 'donations' | 'accounts';
 type Account = { account_id: string; name: string; type: string; balance: number | null };
 type Expense = { expense_id: string; category: string; amount: number; spent_on: string; method: string; description: string | null; receipt_file_path: string | null; voided_at: string | null; account_name: string; is_settlement: boolean; counsellor_name: string | null };
 type ExpenseCategory = { category_id: number; full_path: string; level1_name: string; level2_name: string; level3_name: string };
@@ -25,7 +26,8 @@ export function Money() {
   const { L, ar, f, lang } = useL();
   const { list, setting } = useData();
   const ask = useAsk();
-  const [tab, setTab] = useState<Tab>('ledger');
+  // a session is the first thing recorded here now that the Sessions screen has left the menu
+  const [tab, setTab] = useState<Tab>('session');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [proof, setProof] = useState('');
@@ -94,7 +96,7 @@ export function Money() {
       <CounsellingTabs />
       <header className="page__head page__head--row page__head--line">
         <div>
-          <h1 className="h1">{L('خزينة الاستشارات', 'Counselling cash')}</h1>
+          <h1 className="h1">{L('حسابات', 'Accounts')}</h1>
           <p className="muted">{L('الحركة اليومية، المصروفات، التبرعات، والتحويل بين الخزنة والبنك - كله من قواعد المركز نفسها.',
                                    'The daily book, expenses, donations and transfers between cash and bank - all through the centre rules.')}</p>
         </div>
@@ -112,12 +114,18 @@ export function Money() {
       {(error || data?.loadError) && <Notice kind="error">{error || data?.loadError}</Notice>}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
-      <div className="tabs" role="tablist">
-        {([['ledger', 'الحركة', 'The book'], ['expenses', 'المصروفات', 'Expenses'], ['donations', 'التبرعات', 'Donations'], ['accounts', 'الخزنة والبنك', 'Cash and bank']] as [Tab, string, string][])
+      {/* the counselling theme hides the section strip (the sidebar carries those), so the screen's own
+          tabs use the pill style - otherwise the book, the expenses and the accounts are unreachable */}
+      <div className="tabs-pill" role="tablist" style={{ marginBottom: 12 }}>
+        {([['session', 'جلسة', 'Session'], ['ledger', 'الحركة', 'The book'], ['expenses', 'المصروفات', 'Expenses'], ['donations', 'التبرعات', 'Donations'], ['accounts', 'الخزنة والبنك', 'Cash and bank']] as [Tab, string, string][])
           .map(([k, a, e]) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={`tabs__item${tab === k ? ' active' : ''}`} onClick={() => setTab(k)}>{L(a, e)}</button>
+            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}>{L(a, e)}</button>
           ))}
       </div>
+
+      {tab === 'session' && (
+        <SessionRecord onSaved={(m) => { setMsg(m); void reload(); }} />
+      )}
 
       {tab === 'ledger' && (
         <div className="card card--flush">
@@ -139,7 +147,7 @@ export function Money() {
                         document.body.appendChild(a); a.click(); a.remove();
                         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
                       }}>{L('Excel', 'Excel')}</button>
-              <button className="btn btn--ghost btn--small" onClick={() => printBlock(L('خزينة الاستشارات', 'Counselling cash'))}>{L('طباعة', 'Print')}</button>
+              <button className="btn btn--ghost btn--small" onClick={() => printBlock(L('حسابات', 'Accounts'))}>{L('طباعة', 'Print')}</button>
             </span>
           </div>
           {loading && !data ? <div className="pad"><Spinner /></div> : (data?.ledger ?? []).length === 0 ? <Empty>{L('مفيش حركة في المدة دي', 'No entries in this period')}</Empty> : (

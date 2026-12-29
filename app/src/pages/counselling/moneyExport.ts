@@ -23,7 +23,7 @@ function labels(ar: boolean) {
     summary: t('ملخص', 'Summary'),
     movements: t('الحركة', 'Movements'),
     byItem: t('حسب البند', 'By item'),
-    title: t('خزينة الاستشارات', 'Counselling cash'),
+    title: t('حسابات', 'Accounts'),
     org: t('المركز', 'Centre'),
     period: t('المدة', 'Period'),
     generated: t('اتعمل في', 'Generated'),

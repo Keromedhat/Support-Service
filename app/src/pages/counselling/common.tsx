@@ -116,14 +116,10 @@ export function CounsellingTabs() {
   const { L } = useL();
   const p = useLocation().pathname;
   const tabs: [string, string, string][] = [
-    ['/counselling', 'الرئيسية', 'Home'],
-    ['/counselling/sessions', 'الجلسات والحجوزات', 'Sessions & bookings'],
     ['/counselling/applications', 'طلبات الموقع', 'Public requests'],
     ['/counselling/beneficiaries', 'المستفيدون', 'Beneficiaries'],
     ['/counselling/counsellors', 'المشيرين', 'Counsellors'],
-    ['/counselling/violations', 'المخالفات', 'Violations'],
-    ['/counselling/money', 'خزينة الاستشارات', 'Counselling cash'],
-    ['/counselling/settlements', 'تسويات المشيرين', 'Settlements'],
+    ['/counselling/money', 'حسابات', 'Accounts'],
     ['/counselling/reports', 'التقارير', 'Reports'],
     ['/counselling/activity', 'سجل الحركة', 'Activity log'],
     ['/counselling/archive', 'الأرشيف', 'Archive'],
