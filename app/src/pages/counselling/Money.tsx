@@ -1,15 +1,17 @@
 import { useState } from 'react';
-import { supabase } from '../../lib/supabase';
-import { todayISO, useLoad } from '../../lib/data';
-import { Chip, Empty, Notice, Spinner } from '../../components/ui';
+import { callRule, supabase } from '../../lib/supabase';
+import { itemName, todayISO, useData, useLoad } from '../../lib/data';
+import { Chip, Drawer, Empty, Field, Notice, SelectField, Spinner, TextAreaField } from '../../components/ui';
 import { useAsk } from '../../components/prompt';
 import { answerNotice, callCns, CounsellingTabs, downloadCsv, PeriodBar, printBlock, uploadProof, useL, usePeriod, type CnsMoney, type Msg } from './common';
 import { cnsErrorText } from '../../lib/cnsErrors';
+import { buildMoneyXlsx } from './moneyExport';
 
 type Tab = 'ledger' | 'expenses' | 'donations' | 'accounts';
 type Account = { account_id: string; name: string; type: string; balance: number | null };
 type Expense = { expense_id: string; category: string; amount: number; spent_on: string; method: string; description: string | null; receipt_file_path: string | null; voided_at: string | null; account_name: string; is_settlement: boolean; counsellor_name: string | null };
 type ExpenseCategory = { category_id: number; full_path: string; level1_name: string; level2_name: string; level3_name: string };
+type CatRow = { category_id: number; full_path: string };
 type Donation = { donation_id: string; amount: number; donor_name: string | null; method: string; received_at: string; note: string | null; proof_file_path: string | null; voided_at: string | null; remaining: number };
 
 const SOURCE_KIND: Record<string, string> = {
@@ -19,12 +21,15 @@ const SOURCE_KIND: Record<string, string> = {
 /** The counselling cash: what came in, what went out, donations, transfers between the two boxes,
  *  the balances, and the voids - every one through the centre's own finance functions. */
 export function Money() {
-  const { L, ar, f } = useL();
+  const { L, ar, f, lang } = useL();
+  const { list, setting } = useData();
   const ask = useAsk();
   const [tab, setTab] = useState<Tab>('ledger');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [proof, setProof] = useState('');
+  // which way a new entry on the book goes: 1 money in, 2 money out, null the drawer is closed
+  const [entry, setEntry] = useState<1 | 2 | null>(null);
   const period = usePeriod(30);
   const [expense, setExpense] = useState({ category: '', amount: '', method: 'cash', description: '', spent_on: todayISO() });
   const [donation, setDonation] = useState({ amount: '', method: 'cash', donor: '', note: '' });
@@ -32,19 +37,22 @@ export function Money() {
   const [alloc, setAlloc] = useState({ donation: '', booking: '', amount: '' });
 
   const { data, loading, error, reload } = useLoad(async () => {
-    const [ledger, expenses, donations, accounts, sessions, categories] = await Promise.all([
+    const [ledger, expenses, donations, accounts, sessions, categories, income] = await Promise.all([
       supabase.from('cns_money').select('*').gte('entry_date', period.from).lte('entry_date', period.to).order('entry_date', { ascending: false }).limit(1000),
       supabase.from('cns_expenses').select('*').gte('spent_on', period.from).lte('spent_on', period.to).order('spent_on', { ascending: false }).limit(500),
       supabase.from('cns_donations').select('*').gte('received_at', `${period.from}T00:00:00`).lte('received_at', `${period.to}T23:59:59`).order('received_at', { ascending: false }).limit(500),
       supabase.from('cns_accounts').select('*').order('name'),
       supabase.from('cns_sessions').select('booking_id,beneficiary_name,starts_at,amount_due,remaining').eq('status', 'attended').order('starts_at', { ascending: false }).limit(200),
       supabase.from('cns_expense_categories').select('*').order('full_path'),
+      supabase.from('cns_income_categories').select('*').order('full_path'),
     ]);
     return {
       ledger: (ledger.data as CnsMoney[]) ?? [], expenses: (expenses.data as Expense[]) ?? [],
       donations: (donations.data as Donation[]) ?? [], accounts: (accounts.data as Account[]) ?? [],
       sessions: (sessions.data as { booking_id: string; beneficiary_name: string; starts_at: string; amount_due: number | null; remaining: number | null }[]) ?? [],
       categories: (categories.data as ExpenseCategory[]) ?? [],
+      // the income items arrive with merge_90; until that SQL is run the money-in form says so instead of failing
+      income: (income.data as CatRow[]) ?? [],
       loadError: ledger.error?.message ?? expenses.error?.message ?? donations.error?.message ?? categories.error?.message ?? '',
     };
   }, [period.from, period.to]);
@@ -62,6 +70,16 @@ export function Money() {
     const reason = await ask({ title: L('سبب الإلغاء', 'Reason to void'), label: L('السبب', 'Reason'), multiline: true });
     if (reason == null) return;
     await run('cns_void', { p_kind: kind, p_id: id, p_reason: reason || 'إلغاء' });
+  };
+  /** A row typed on this screen has no payment, donation or expense behind it: it is voided as a ledger row. */
+  const voidDirect = async (id: number) => {
+    const reason = await ask({ title: L('سبب الإلغاء', 'Reason to void'), label: L('السبب', 'Reason'), multiline: true });
+    if (reason == null) return;
+    setBusy(true);
+    const r = await callRule('ledger_void', { p_ledger_entry_id: id, p_void_reason: reason || 'إلغاء' });
+    setBusy(false);
+    setMsg(answerNotice(r, ar));
+    if (r.ok) await reload();
   };
 
   const totalIn = (data?.ledger ?? []).filter((l) => l.cash_flow_type_id === 1 && !l.is_voided).reduce((s, l) => s + Number(l.amount), 0);
@@ -102,10 +120,21 @@ export function Money() {
           <div className="card-bar" style={{ flexWrap: 'wrap', gap: 8 }}>
             <PeriodBar period={period} />
             <span className="row" style={{ marginInlineStart: 'auto', gap: 6 }}>
+              <button className="btn btn--primary btn--small" onClick={() => setEntry(1)}>+ {L('دخل', 'Money in')}</button>
+              <button className="btn btn--danger-ghost btn--small" onClick={() => setEntry(2)}>− {L('خارج', 'Money out')}</button>
               <button className="btn btn--ghost btn--small" onClick={() => downloadCsv(`counselling-cash-${period.from}.csv`,
                 [L('التاريخ', 'Date'), L('النوع', 'In/out'), L('البند', 'Category'), L('المبلغ', 'Amount'), L('الطريقة', 'Method'), L('الاسم', 'Name'), L('ملاحظات', 'Notes'), L('ملغي', 'Voided')],
                 (data?.ledger ?? []).map((l) => [l.entry_date, l.cash_flow_type_id === 1 ? 'داخل' : 'خارج', l.category_name, l.amount, l.payment_method, l.counterparty_name ?? '', l.notes ?? '', l.is_voided ? 'نعم' : '']))}>
                 {L('CSV', 'CSV')}</button>
+              <button className="btn btn--primary btn--small" disabled={(data?.ledger ?? []).length === 0}
+                      onClick={() => {
+                        const blob = buildMoneyXlsx({ lines: data?.ledger ?? [], from: period.from, to: period.to, ar, org: setting('OrgName', '') });
+                        const a = document.createElement('a');
+                        a.href = URL.createObjectURL(blob);
+                        a.download = `counselling-money-${period.from}-${period.to}.xlsx`;
+                        document.body.appendChild(a); a.click(); a.remove();
+                        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+                      }}>{L('Excel', 'Excel')}</button>
               <button className="btn btn--ghost btn--small" onClick={() => printBlock(L('خزينة الاستشارات', 'Counselling cash'))}>{L('طباعة', 'Print')}</button>
             </span>
           </div>
@@ -126,6 +155,11 @@ export function Money() {
                       {!l.is_voided && l.source_table && SOURCE_KIND[l.source_table] && (
                         <button className="btn btn--ghost btn--small" disabled={busy}
                                 onClick={() => voidIt(SOURCE_KIND[l.source_table!], String((l as unknown as { source_id: string }).source_id))}>
+                          {L('إلغاء', 'Void')}</button>
+                      )}
+                      {/* an entry typed on this screen has no source row behind it: it is voided as a ledger row */}
+                      {!l.is_voided && !l.source_table && (
+                        <button className="btn btn--ghost btn--small" disabled={busy} onClick={() => voidDirect(l.ledger_id)}>
                           {L('إلغاء', 'Void')}</button>
                       )}
                     </td>
@@ -299,6 +333,86 @@ export function Money() {
           </div>
         </div>
       )}
+
+      {entry && (
+        <MoneyEntryForm flow={entry}
+                        categories={entry === 1 ? (data?.income ?? []) : (data?.categories ?? [])}
+                        methods={list('payment_methods').map((x): [number, string] => [x.id, itemName(x, lang)])}
+                        onClose={() => setEntry(null)}
+                        onSaved={(m) => { setMsg(m); void reload(); }} />
+      )}
     </>
+  );
+}
+
+type Flow = 1 | 2;
+
+/** Money in or money out typed straight on the counselling book - the same door the courses cash book
+ *  uses (ledger_create on department 2), so both sides land in one ledger under the centre's rules.
+ *  The receipt number is required by the centre rule, and it is unique per direction. */
+function MoneyEntryForm({ flow, categories, methods, onClose, onSaved }: {
+  flow: Flow; categories: CatRow[]; methods: [number, string][];
+  onClose: () => void; onSaved: (msg: Msg) => void;
+}) {
+  const { L, ar } = useL();
+  const [category, setCategory] = useState('');
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState(String(methods[0]?.[0] ?? 1));
+  const [receipt, setReceipt] = useState('');
+  const [date, setDate] = useState(todayISO());
+  const [who, setWho] = useState('');
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async () => {
+    if (!category) return setError(L('اختار البند', 'Choose the item'));
+    if (!Number(amount) || Number(amount) <= 0) return setError(L('اكتب مبلغ أكبر من صفر', 'Write an amount above zero'));
+    if (!receipt.trim()) return setError(L('رقم الإيصال مطلوب', 'The receipt number is required'));
+    if (!date) return setError(L('التاريخ مطلوب', 'The date is required'));
+    setError(''); setBusy(true);
+    const r = await callRule('ledger_create', {
+      p_category_id: Number(category), p_amount: Number(amount), p_payment_method_id: Number(method),
+      p_receipt_number: receipt.trim(), p_entry_date: date, p_department_id: 2,
+      p_round_id: null, p_counterparty_name: who.trim() || null, p_notes: notes.trim() || null,
+    });
+    setBusy(false);
+    if (!r.ok) return setError(cnsErrorText(String(r.code ?? ''), String(r.msg ?? ''), ar));
+    onSaved({ kind: 'success', text: String(r.msg ?? L('اتسجلت الحركة.', 'Entry recorded.')) });
+    onClose();
+  };
+
+  return (
+    <Drawer title={flow === 1 ? L('دخل جديد', 'Money in') : L('خارج جديد', 'Money out')}
+            subtitle={flow === 1
+              ? L('فلوس داخلة مش مرتبطة بجلسة أو تبرع. دفع جلسة بيتسجل من صفحة الجلسات.',
+                  'Money in that is not a session payment or a donation. A session payment is taken on the Sessions screen.')
+              : L('مصروف بدون صورة إيصال. لو عندك صورة، سجّله من تبويب المصروفات.',
+                  'An expense without a receipt photo. If you have a photo, record it from the Expenses tab.')}
+            onClose={onClose}>
+      {error && <Notice kind="error">{error}</Notice>}
+      {categories.length === 0 && (
+        <Notice kind="info">{L('مفيش بنود متاحة للقسم ده. شغّل ملف merge_90 على الداتابيز الأول.',
+                                  'No items are available for this department yet. Run the merge_90 SQL file on the database first.')}</Notice>
+      )}
+      <SelectField label={L('البند', 'Item') + ' *'} value={category} placeholder={L('اختار', 'Choose')}
+                   options={categories.map((c): [number, string] => [c.category_id, c.full_path])}
+                   onChange={(e) => setCategory(e.target.value)} />
+      <div className="grid2">
+        <Field label={L('المبلغ', 'Amount') + ' *'} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" dir="ltr" required autoFocus />
+        <SelectField label={L('الطريقة', 'Method') + ' *'} value={method} onChange={(e) => setMethod(e.target.value)} options={methods} />
+      </div>
+      <div className="grid2">
+        <Field label={L('رقم الإيصال', 'Receipt number') + ' *'} value={receipt} onChange={(e) => setReceipt(e.target.value)} dir="ltr" required />
+        <Field label={L('التاريخ', 'Date') + ' *'} type="date" value={date} max={todayISO()} onChange={(e) => setDate(e.target.value)} required />
+      </div>
+      <Field label={flow === 1 ? L('جاي من مين', 'Received from') : L('مدفوع لمين', 'Paid to')} value={who} onChange={(e) => setWho(e.target.value)} />
+      <TextAreaField label={L('ملاحظات', 'Notes')} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
+      <div className="row" style={{ justifyContent: 'flex-end', gap: 6, marginTop: 12 }}>
+        <button className="btn btn--primary" disabled={busy || categories.length === 0} onClick={submit}>
+          {busy ? L('بيتسجل…', 'Saving…') : L('سجّل الحركة', 'Record it')}</button>
+        <button className="btn btn--ghost" onClick={onClose}>{L('إلغاء', 'Cancel')}</button>
+      </div>
+    </Drawer>
   );
 }
