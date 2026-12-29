@@ -1189,3 +1189,31 @@ body { font-size: 16px; line-height: 1.6; }
 
 /* the small question panel (components/prompt.tsx): the message under a wrong answer */
 .field__error { display: block; margin-top: .35rem; color: var(--attention); font-size: .82rem; font-weight: 600; }
+
+/* ---- a list you can type into (SearchSelect): the box filters, the arrow opens the whole list ---- */
+.combo { position: relative; }
+.combo__input { padding-inline-end: 4.4rem; }
+.combo__arrow, .combo__clear {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  border: 0; background: transparent; cursor: pointer; color: var(--muted, #6b7280);
+  font-size: 1rem; line-height: 1; padding: .3rem .45rem; border-radius: 8px;
+}
+.combo__arrow { inset-inline-end: .25rem; }
+.combo__clear { inset-inline-end: 1.9rem; font-size: 1.15rem; }
+.combo__arrow:hover, .combo__clear:hover { background: rgba(0,0,0,.05); color: inherit; }
+.combo__list {
+  position: absolute; z-index: 40; inset-inline: 0; top: calc(100% + 4px);
+  margin: 0; padding: .25rem; list-style: none; max-height: 16rem; overflow: auto;
+  background: #fff; border: 1px solid var(--border); border-radius: var(--radius-small, 10px);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, .14);
+}
+.combo__opt {
+  display: flex; align-items: baseline; justify-content: space-between; gap: .6rem;
+  padding: .5rem .6rem; border-radius: 8px; cursor: pointer;
+}
+.combo__opt.is-hi { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.combo__opt.is-on { font-weight: 700; }
+.combo__opt--new { color: var(--primary); border-top: 1px solid var(--border); margin-top: .2rem; }
+.combo__opt--empty { color: var(--muted, #6b7280); cursor: default; }
+.combo__sub { color: var(--muted, #6b7280); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.combo__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
