@@ -4,7 +4,7 @@ import { todayISO, useLoad } from '../../lib/data';
 import { Chip, Notice, Spinner } from '../../components/ui';
 import { useAsk } from '../../components/prompt';
 import { PrintHead, printPage, useDrawerPrint } from '../../components/print';
-import { answerNotice, callCns, cairoISO, CnsAvatar, historyRefusal, PHOTO_BUCKET, sessionFlagNames, sessionKindOf, SHARE_OPTIONS, useL, type CnsSessionKind, type Msg } from './common';
+import { answerNotice, callCns, cairoISO, CnsAvatar, dependentsList, historyRefusal, PHOTO_BUCKET, sessionFlagNames, sessionKindOf, SHARE_OPTIONS, useL, type CnsSessionKind, type Msg } from './common';
 
 type Price = { id: number; session_type: string; hourly_price: number; effective_from: string; reason: string | null };
 type Slot = { availability_id: string; kind: string; weekday: number | null; on_date: string | null; start_time: string | null; end_time: string | null; location_name: string | null; is_active: boolean };
@@ -27,6 +27,8 @@ export function CounsellorDetail({ therapistId, onClose, onChanged }:
   const [edit, setEdit] = useState<{ full_name: string; phone: string; share: string; married_only: boolean; accepts_individual: boolean; accepts_couple: boolean; min_age: string; max_age: string; notes: string; description: string } | null>(null);
   const [photoPath, setPhotoPath] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
+  // the counts the safe delete refused on: the force path is only offered after that refusal
+  const [refused, setRefused] = useState<Record<string, unknown> | null>(null);
   const [price, setPrice] = useState({ type: 'individual', amount: '', from: todayISO(), reason: '' });
   const [slot, setSlot] = useState({ kind: 'weekly', weekday: '0', on_date: '', start: '09:00', end: '17:00' });
   const [apology, setApology] = useState({ from: '', to: '', reason: '' });
@@ -100,7 +102,46 @@ export function CounsellorDetail({ therapistId, onClose, onChanged }:
       onClose();
       return;
     }
-    setMsg({ kind: 'error', text: r.code === 'HAS_HISTORY' ? historyRefusal(r, ar, f.money) : answerNotice(r, ar).text });
+    if (r.code === 'HAS_HISTORY') { setRefused(r); setMsg({ kind: 'error', text: historyRefusal(r, ar, f.money) }); return; }
+    setMsg({ kind: 'error', text: answerNotice(r, ar).text });
+  };
+
+  /* The force path: offered only after the safe delete refuses. Two confirmations - the name typed,
+     then the word, in a question that says exactly what is going. */
+  const forceRemove = async () => {
+    const name = data?.me?.full_name ?? '';
+    const typed = await ask({
+      title: L('حذف قسري — كل حاجة هتتشال', 'Force delete - everything goes'),
+      label: L('اكتب اسم المشير زي ما هو مكتوب', 'Type the counsellor name exactly'),
+      hint: L('ده مش الحذف العادي: بيمسح الجلسات والفلوس كمان.', 'This is not the usual delete: sessions and money go too.'),
+      placeholder: name, required: true, confirm: L('التالي', 'Next'),
+    });
+    if (typed == null) return;
+    if (typed.trim() !== name.trim()) {
+      setMsg({ kind: 'error', text: L('الاسم مش مطابق، مفيش حذف.', 'The name does not match, so nothing was deleted.') });
+      return;
+    }
+    const word = await ask({
+      title: L('هيتشال معاه: ' + dependentsList(refused ?? {}, ar, f.money) + '. اكتب «احذف» عشان تأكد.',
+               'It destroys: ' + dependentsList(refused ?? {}, ar, f.money) + '. Type DELETE to confirm.'),
+      label: L('اكتب الكلمة', 'Type the word'),
+      hint: L('مش بيرجع. مفيش تراجع بعد دي.', 'It cannot be undone. There is no way back after this.'),
+      required: true, confirm: L('احذف قسري نهائي', 'Delete for good'),
+    });
+    if (word == null) return;
+    if (word.trim() !== (ar ? 'احذف' : 'DELETE')) {
+      setMsg({ kind: 'error', text: L('الكلمة مش مطابقة، مفيش حذف.', 'The word does not match, so nothing was deleted.') });
+      return;
+    }
+    setBusy(true);
+    const r = await callCns('cns_counsellor_force_delete', { p_therapist_id: therapistId, p_confirm_name: name });
+    setBusy(false);
+    if (r.ok) {
+      onChanged({ kind: 'success', text: L('المشير اتحذف، ومعاه كل اللي كان متعلق بيه.', 'The counsellor and everything attached were deleted.') });
+      onClose();
+      return;
+    }
+    setMsg({ kind: 'error', text: answerNotice(r, ar).text });
   };
 
   return (
@@ -246,6 +287,19 @@ export function CounsellorDetail({ therapistId, onClose, onChanged }:
                 <span className="muted small">{L('الحذف النهائي مش بيرجع. لو المشير عليه جلسات أو فلوس، المركز هيرفض ويقولك عليه إيه — استخدم الأرشفة.',
                                                      'A permanent delete cannot be undone. If the counsellor has sessions or money, it is refused and you are told what is attached — use Archive.')}</span>
               </div>
+              {refused && (
+                <div className="notice notice--error" style={{ marginTop: 10 }}>
+                  <div><b>{L('حذف قسري', 'Force delete')}</b></div>
+                  <p className="small" style={{ margin: '4px 0 8px' }}>
+                    {L('لو لازم يتشال رغم إن عليه تاريخ، الحذف القسري بيمسح معاه: ',
+                       'If it has to go even though it has history, a force delete destroys: ')}
+                    {dependentsList(refused, ar, f.money)}
+                    {L(' — ومش بيرجع.', ' — and it cannot be undone.')}
+                  </p>
+                  <button className="btn btn--danger btn--small" disabled={busy || !data.perms?.can_archive_counsellors}
+                          onClick={forceRemove}>{L('حذف قسري نهائي', 'Force delete')}</button>
+                </div>
+              )}
 
               <h3 className="h3">{L('الأسعار', 'Prices')}</h3>
               <p className="muted small">{L('السعر الحالي', 'Today')}: {L('فردي', 'Individual')} {data.me.price_individual != null ? f.money(data.me.price_individual) : '—'} — {L('زوجي', 'Couple')} {data.me.price_couple != null ? f.money(data.me.price_couple) : '—'}</p>
