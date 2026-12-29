@@ -1,4 +1,4 @@
-import { useEffect, useState, type InputHTMLAttributes } from 'react';
+import { useEffect, useMemo, useRef, useState, type InputHTMLAttributes } from 'react';
 import { useI18n } from '../lib/i18n';
 
 /** The logo: public/logo.png if it exists, otherwise a simple mark in the brand colours. */
@@ -107,6 +107,151 @@ export function TextAreaField({ label, hint, ...ta }: { label: string; hint?: st
       <textarea className="field__input field__textarea" rows={3} {...ta} />
       {hint && <span className="field__hint">{hint}</span>}
     </label>
+  );
+}
+
+/** One choice in a SearchSelect: the value saved, the name shown, and a line under it (code, phone). */
+export type PickOption = { value: string; label: string; sub?: string };
+
+/**
+ * A list you can type into: the box filters as you type (the start of the name, or any word inside it),
+ * and it still opens the whole list to pick from with the mouse - click the field or the arrow.
+ * Keyboard: arrows move, Enter picks, Escape closes. Clearing the box brings the whole list back.
+ * `onCreate` adds the "what you typed is not there" row, so a new record can be started from the same field.
+ */
+export function SearchSelect({ label, value, onChange, options, placeholder, hint, emptyLabel, createLabel, onCreate, disabled }: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: PickOption[];
+  placeholder?: string;
+  hint?: string;
+  emptyLabel?: string;                        // a row that clears the choice ("a new beneficiary")
+  createLabel?: (q: string) => string;        // the row offered when nothing matches
+  onCreate?: (q: string) => void;
+  disabled?: boolean;
+}) {
+  const selected = options.find((o) => o.value === value) ?? null;
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const [hi, setHi] = useState(0);
+  // the keyboard handlers read these, so a key can never act on a render that has moved on
+  const openRef = useRef(false);
+  const qRef = useRef('');
+  const box = useRef<HTMLDivElement | null>(null);
+
+  const setOpenBoth = (v: boolean) => { openRef.current = v; setOpen(v); };
+  const setQBoth = (v: string) => { qRef.current = v; setQ(v); };
+
+  // every word of the query has to start a word of the name (or sit in the code/phone line)
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return options;
+    const words = needle.split(/\s+/);
+    return options.filter((o) => {
+      const name = o.label.toLowerCase().split(/\s+/);
+      const sub = (o.sub ?? '').toLowerCase();
+      return words.every((w) => name.some((x) => x.startsWith(w)) || sub.includes(w));
+    });
+  }, [options, q]);
+
+  const canCreate = Boolean(onCreate) && q.trim().length > 0 && shown.length === 0;
+  const rows = shown.length + (emptyLabel ? 1 : 0) + (canCreate ? 1 : 0);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: MouseEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) { setOpenBoth(false); setQBoth(''); }
+    };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+
+  /** Open the whole list: a fresh look starts with an empty query, so everything shows. */
+  const openFull = () => {
+    if (disabled || openRef.current) return;
+    setOpenBoth(true);
+    setQBoth('');
+    setHi(0);
+  };
+
+  const choose = (v: string) => { onChange(v); setOpenBoth(false); setQBoth(''); };
+
+  const pick = (i: number) => {
+    if (emptyLabel && i === 0) { choose(''); return; }
+    const idx = emptyLabel ? i - 1 : i;
+    if (idx < shown.length) { choose(shown[idx].value); return; }
+    if (canCreate && onCreate) { onCreate(qRef.current.trim()); setOpenBoth(false); setQBoth(''); }
+  };
+
+  const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const isOpen = openRef.current;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) { setOpenBoth(true); setHi(0); return; }
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setHi((h) => (rows === 0 ? 0 : (h + step + rows) % rows));
+    } else if (e.key === 'Enter') {
+      if (isOpen) { e.preventDefault(); pick(hi); }
+    } else if (e.key === 'Escape' || e.key === 'Tab') {
+      setOpenBoth(false); setQBoth('');
+    }
+  };
+
+  return (
+    <div className="field">
+      <span className="field__label">{label}</span>
+      <div className={`combo${open ? ' is-open' : ''}`} ref={box}>
+        <input
+          className="field__input combo__input"
+          value={open ? q : (selected?.label ?? '')}
+          placeholder={selected ? selected.label : (placeholder ?? '')}
+          disabled={disabled}
+          role="combobox"
+          aria-expanded={open}
+          aria-autocomplete="list"
+          onFocus={openFull}
+          onClick={openFull}
+          onChange={(e) => { setQBoth(e.target.value); setHi(0); if (!openRef.current) setOpenBoth(true); }}
+          onKeyDown={onKey}
+        />
+        {selected && !open && (
+          <button type="button" className="combo__clear" aria-label="×"
+                  onClick={() => choose('')}>×</button>
+        )}
+        <button type="button" className="combo__arrow" aria-label="▾" tabIndex={-1}
+                onClick={() => { if (openRef.current) { setOpenBoth(false); setQBoth(''); } else { openFull(); } }}>▾</button>
+        {open && (
+          <ul className="combo__list" role="listbox">
+            {emptyLabel && (
+              <li role="option" aria-selected={value === ''} className={`combo__opt${hi === 0 ? ' is-hi' : ''}`}
+                  onMouseDown={(e) => { e.preventDefault(); pick(0); }}>
+                <span className="combo__label">{emptyLabel}</span>
+              </li>
+            )}
+            {shown.map((o, i) => {
+              const row = i + (emptyLabel ? 1 : 0);
+              return (
+                <li key={o.value} role="option" aria-selected={o.value === value}
+                    className={`combo__opt${row === hi ? ' is-hi' : ''}${o.value === value ? ' is-on' : ''}`}
+                    onMouseDown={(e) => { e.preventDefault(); pick(row); }}>
+                  <span className="combo__label">{o.label}</span>
+                  {o.sub && <span className="combo__sub">{o.sub}</span>}
+                </li>
+              );
+            })}
+            {canCreate && (
+              <li role="option" aria-selected={false}
+                  className={`combo__opt combo__opt--new${hi === shown.length + (emptyLabel ? 1 : 0) ? ' is-hi' : ''}`}
+                  onMouseDown={(e) => { e.preventDefault(); pick(shown.length + (emptyLabel ? 1 : 0)); }}>
+                <span className="combo__label">{createLabel ? createLabel(q.trim()) : q.trim()}</span>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+      {hint && <span className="field__hint">{hint}</span>}
+    </div>
   );
 }
 
