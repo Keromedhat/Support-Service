@@ -29,8 +29,15 @@ LINKS = ['beneficiary_counselors.sql', 'beneficiary_counselors_import.sql', 'ben
 HAS_TX = re.compile(r'^\s*(begin|start transaction)\s*;', re.IGNORECASE | re.MULTILINE)
 
 
+MISSING: list[str] = []
+
+
 def block(rel: pathlib.Path, note: str | None = None, root: pathlib.Path = BASE) -> str:
-    body = (rel if rel.is_absolute() else (root / rel)).read_text(encoding='utf-8')
+    src = rel if rel.is_absolute() else (root / rel)
+    if not src.exists():
+        MISSING.append(src.as_posix())
+        return ''
+    body = src.read_text(encoding='utf-8')
     out = [f'\n-- =====================================================================================',
            f'-- FILE: {rel.as_posix()}',
            '-- =====================================================================================']
@@ -139,7 +146,13 @@ parts.append("""
 -- =====================================================================================
 do $$ begin raise notice 'BUNDLE 2 COMPLETE — the admin account and the beneficiary links are in.'; end $$;
 """)
-(OUT / '2_centre_admin.sql').write_text(''.join(parts), encoding='utf-8', newline='\r\n')
+if MISSING:
+    print('install/2_centre_admin.sql was NOT rewritten - these source files are not in this repository:')
+    for name in MISSING:
+        print('   missing  ' + name)
+    print('   the committed bundle is left as it is; put those files back to regenerate it.')
+else:
+    (OUT / '2_centre_admin.sql').write_text(''.join(parts), encoding='utf-8', newline='\r\n')
 
 # ---------- 3 ----------
 migs = sorted(MIGR.glob('*.sql'))
