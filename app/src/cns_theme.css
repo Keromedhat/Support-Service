@@ -74,13 +74,7 @@
 [data-part="counselling"] .stat__value { font-size: 1.65rem; font-weight: 700; color: #153e70; line-height: 1.25; }
 [data-part="counselling"] .stats--compact .stat { background: #f7f9fc; }
 
-/* ---------- 6. tables: light header, calm lines, no shouting ---------- */
-[data-part="counselling"] .table { width: 100%; border-collapse: collapse; }
-[data-part="counselling"] .table th { background: #f7f9fc; color: var(--muted); font-size: .82rem; font-weight: 600; text-transform: none;
-                                      letter-spacing: 0; padding: .7rem 1rem; border-bottom: 1px solid #e7ecf3; white-space: nowrap; }
-[data-part="counselling"] .table td { padding: .75rem 1rem; font-size: .92rem; border-bottom: 1px solid #edf1f6; }
-[data-part="counselling"] .table tbody tr:last-child td { border-bottom: 0; }
-[data-part="counselling"] .table tbody tr:hover td { background: #fafbfd; }
+/* ---------- 6. tables: the one table spec in styles.css is used here too (no local copy) ---------- */
 
 /* ---------- 7. chips, pills and the small labels ---------- */
 [data-part="counselling"] .chip { border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; font-weight: 600; }
@@ -279,7 +273,6 @@
 [data-part="counselling"] .cns-panel__empty { font-size: .85rem; color: var(--muted); padding: .6rem 0; }
 [data-part="counselling"] .cns-tiles2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .7rem 0 .9rem; }
 [data-part="counselling"] .cns-tscroll { overflow-x: auto; }
-[data-part="counselling"] .table .num { text-align: end; font-variant-numeric: tabular-nums; }
 
 /* ---------- 17. the counsellor's photo and description ---------- */
 [data-part="counselling"] .cns-avatar { flex: none; border-radius: 50%; object-fit: cover; background: #e7edf8;
