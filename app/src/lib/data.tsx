@@ -68,8 +68,12 @@ export function useFormat() {
   const locale = lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';   // Arabic words, 0-9 numbers (as in the design)
   const currency = setting('CurrencyCode', 'EGP');
   const num = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  const unit = lang === 'ar' && currency === 'EGP' ? 'ج.م' : currency;
   return {
-    money: (v: number | string | null | undefined) => (v == null || v === '' ? '—' : `${num.format(Number(v))} ${lang === 'ar' && currency === 'EGP' ? 'ج.م' : currency}`),
+    // money is written the same way on every screen: the digits, a non-breaking space, then the
+    // currency, held together in one isolated left-to-right run so Arabic does not reorder it
+    money: (v: number | string | null | undefined) =>
+      (v == null || v === '' ? '—' : `\u2066${num.format(Number(v))}\u00A0${unit}\u2069`),
     number: (v: number | string | null | undefined) => (v == null || v === '' ? '—' : num.format(Number(v))),
     date: (v: string | null | undefined) => {
       if (!v) return '—';

@@ -237,15 +237,8 @@ a.strong:hover { color: var(--primary); text-decoration: underline; }
 .segmented button.is-on { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(15,44,87,.12); }
 .segmented .count { display: inline-block; min-width: 1.5em; padding: 0 .35em; margin-inline-start: .2rem; border-radius: 99px; background: rgba(23,63,122,.08); font-size: .78rem; }
 
-/* tables */
+/* tables: the one spec lives at the end of this file ("tables, one spec") */
 .card--flush { padding: 0; overflow: hidden; }
-.table { width: 100%; border-collapse: collapse; }
-.table th { text-align: start; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 650;
-            padding: .75rem 1.1rem; background: #F8FAFD; border-bottom: 1px solid var(--border); }
-[dir="rtl"] .table th { text-transform: none; letter-spacing: 0; font-size: .85rem; }
-.table td { padding: .8rem 1.1rem; border-bottom: 1px solid #EDF1F6; vertical-align: middle; }
-.table tr:last-child td { border-bottom: 0; }
-.table th.num { text-align: end; }
 .table__link { cursor: pointer; transition: background .12s; }
 .table__link:hover { background: #F6F9FE; }
 .empty-row { padding: 2.2rem 1.2rem; text-align: center; color: var(--muted); }
@@ -479,7 +472,6 @@ a.choice:hover .choice__arrow { background: var(--primary); color: #fff; }
 /* ---------- money pages ---------- */
 .money-in { color: var(--success); font-weight: 700; }
 .money-out { color: var(--attention-dark); font-weight: 700; }
-.money-out::before { content: '−'; }
 .info-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-inline-start: .35rem; border-radius: 50%; border: 0;
             background: var(--warning-light); color: var(--warning); font-weight: 800; font-size: .8rem; cursor: pointer; vertical-align: middle; }
 .info-dot:hover { background: var(--warning); color: #fff; }
@@ -836,10 +828,8 @@ a.choice:hover .choice__arrow { background: var(--primary); color: #fff; }
 
 /* cards + tables */
 .card { border-color: var(--border); }
-.table th { background: #F7F9FC; color: var(--muted); font-weight: 600; padding: .75rem 1.1rem; border-bottom: 1px solid var(--border); }
-.table td { padding: .85rem 1.1rem; border-bottom-color: #EEF2F7; }
 .table__link:hover td { background: #F8FAFD; }
-.card-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; padding: 1rem 1.1rem; }
+.card-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem; padding: 1rem; }
 .card-bar .search { max-width: 520px; }
 .card-bar__end { flex: 1 1 320px; justify-content: flex-end; }
 .who { display: inline-flex; align-items: center; gap: .65rem; }
@@ -1111,12 +1101,21 @@ body { font-size: 16px; line-height: 1.6; }
 .field__label { color: var(--muted); font-weight: 600; font-size: .88rem; }
 .field__hint { color: var(--muted); }
 
-/* tables: 14px, thin line under each row, muted 600 headers */
+/* ===== tables, one spec (14px, a thin line under each row, muted 600 headers) =====
+   Every screen uses this and nothing else: the same padding in a header and in its cells,
+   so a column's title always sits exactly over its values, and a number column (class "num"
+   or "end") keeps its header and its values on the same edge - left in Arabic, right in English. */
 .table { font-size: 14px; border-collapse: collapse; width: 100%; }
-.table th { color: var(--muted); font-weight: 600; text-align: start; padding: 9px 8px; border-bottom: 1px solid var(--border); }
-.table td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: start; }
-.table tbody tr:hover { background: #F7F9FC; }
+.table th, .table td { padding: .7rem 1rem; text-align: start; vertical-align: middle; border-bottom: 1px solid var(--border); }
+.table th { color: var(--muted); font-weight: 600; font-size: .82rem; background: #F7F9FC; }
+[dir="ltr"] .table th { text-transform: uppercase; letter-spacing: .04em; font-size: .78rem; }
 .table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: #F8FAFD; }
+.table th.num, .table td.num, .table th.end, .table td.end { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table.table--inner th, .table.table--inner td { padding: .45rem .6rem; font-size: .92rem; }
+@media (max-width: 860px) {
+  .table th, .table td { padding: .6rem .7rem; }
+}
 
 /* the small filters row and the list cards keep the centre's spacing */
 .filter-card { display: flex; gap: .9rem; flex-wrap: wrap; align-items: flex-end; padding: 1rem 1.15rem; margin-bottom: 1rem; }
@@ -1168,8 +1167,7 @@ body { font-size: 16px; line-height: 1.6; }
 .bi-kpis--lead .bi-kpi__value { font-size: 1.85rem; font-weight: 750; color: var(--navy-900); }
 .bi-kpis--lead .bi-kpi__label { color: #252423; font-weight: 700; }
 /* the quieter row under it */
-.bi-kpis--secondary { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
-@media (min-width: 1200px) { .bi-kpis--secondary { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.bi-kpis--secondary { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
 .bi-kpis--secondary .bi-kpi { background: #FAF9F8; border-top: 3px solid #E1DFDD; box-shadow: none; }
 .bi-kpis--secondary .bi-kpi__value { font-size: 1.15rem; color: #605E5C; }
 .bi-kpis--secondary .bi-kpi__label { font-weight: 600; }

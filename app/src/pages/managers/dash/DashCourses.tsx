@@ -56,7 +56,7 @@ export function DashCourses() {
       return [...m.values()];
     };
     const byCourse = group((e) => { const r = roundById.get(e.round_id); return r ? [String(r.content_id), r.content_name] : null; });
-    const bySegment = group((e) => { const r = roundById.get(e.round_id); return r ? [r.segment_name, r.segment_name] : null; });
+    const bySegment = group((e) => { const r = roundById.get(e.round_id); return r ? [r.segment_name, lt('segment_types', r.segment_name)] : null; });
     const byStatus = new Map<number, BarItem>();
     for (const e of enr) {
       const it = byStatus.get(e.status_id) ?? { key: String(e.status_id), label: lt('enrollment_statuses', e.enrollment_status), value: 0 };
@@ -107,8 +107,8 @@ export function DashCourses() {
         </div>
         <div className="bi-slicers">
         <YmdSlicers period={period} years={years.map(([y]) => Number(y))} set={setPeriod} />
-        <Slicer label={t('segment')} value={segment} onChange={setSegment} options={opts((r) => [r.segment_name, r.segment_name])} allText={t('allSegments')} />
-        <Slicer label={t('contentType')} value={type} onChange={setType} options={opts((r) => [r.content_type, r.content_type])} allText={t('allTypes')} />
+        <Slicer label={t('segment')} value={segment} onChange={setSegment} options={opts((r) => [r.segment_name, lt('segment_types', r.segment_name)])} allText={t('allSegments')} />
+        <Slicer label={t('contentType')} value={type} onChange={setType} options={opts((r) => [r.content_type, lt('content_types', r.content_type)])} allText={t('allTypes')} />
         <Slicer label={t('course')} value={course} onChange={setCourse} options={opts((r) => [String(r.content_id), r.content_name])} allText={t('dashAllCourses')} />
         {anyFilter && <button type="button" className="bi-reset" onClick={() => { setSegment(''); setType(''); setCourse(''); }}>{t('dashClearFilters')}</button>}
       </div>

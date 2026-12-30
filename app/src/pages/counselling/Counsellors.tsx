@@ -95,7 +95,7 @@ export function Counsellors() {
                 <div><dt>{L('فردي', 'Individual')}</dt><dd>{t.price_individual != null ? f.money(t.price_individual) : '—'}</dd></div>
                 <div><dt>{L('زوجي', 'Couple')}</dt><dd>{t.price_couple != null ? f.money(t.price_couple) : '—'}</dd></div>
                 <div><dt>{L('نسبة المشير', 'Counsellor share')}</dt><dd>{t.share_percent != null ? `${t.share_percent}%` : '—'}</dd></div>
-                <div><dt>{L('جلسات / قادم', 'Attended / upcoming')}</dt><dd>{f.number(t.sessions_attended)} / {f.number(t.upcoming_count)}</dd></div>
+                <div><dt>{L('جلسات / قادم', 'Attended / upcoming')}</dt><dd><span dir="ltr">{f.number(t.sessions_attended)} / {f.number(t.upcoming_count)}</span></dd></div>
               </dl>
               <button type="button" className="cns-card__more" onClick={() => setOpen(t.therapist_id)}>{L('عرض التفاصيل ←', 'Open the file →')}</button>
             </article>

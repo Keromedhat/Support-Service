@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { RoundForm } from '../managers/RoundForm';
-import { rows, useFormat, useLoad } from '../../lib/data';
+import { rows, useFormat, useListText, useLoad } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Avatar, Empty, Notice, SearchBox, Spinner, Stat } from '../../components/ui';
 import { Icon, icons } from '../../components/Layout';
@@ -20,6 +20,7 @@ export function RoundPage() {
   const { t, lang } = useI18n();
   const { me } = useAuth();
   const f = useFormat();
+  const lt = useListText();
   const [enrolling, setEnrolling] = useState(false);
   const [editingRound, setEditingRound] = useState(false);
   const [message, setMessage] = useState('');
@@ -79,7 +80,7 @@ export function RoundPage() {
       <header className="page__head page__head--row page__head--line rhead">
         <div>
           <Link to="/service/courses" className="back back--blue"><span className="flip">←</span> {t('coursesTitle')}</Link>
-          <div className="row rhead__meta"><span className="muted small"><span className="mono">{r.content_code}</span> · {r.segment_name} · {r.content_type}</span><RoundStatus id={r.round_status_id} name={r.round_status} /></div>
+          <div className="row rhead__meta"><span className="muted small"><span className="mono">{r.content_code}</span> · {lt('segment_types', r.segment_name)} · {lt('content_types', r.content_type)}</span><RoundStatus id={r.round_status_id} name={r.round_status} /></div>
           <h1 className="h1 h1--big">{r.content_name}</h1>
           <p className="muted">{t('roundN', { n: r.round_number })} · {f.date(r.start_date)} → {f.date(r.end_date)}{r.leader_name ? ` · ${t('leader')}: ${r.leader_name}` : ''}</p>
         </div>
@@ -101,7 +102,7 @@ export function RoundPage() {
         <div className="stat">
           <div className="stat__label">{t('seats')}</div>
           <div className="stat__row">
-            <div className="stat__value">{r.max_capacity ? `${r.max_capacity - (r.seats_left ?? 0)} / ${r.max_capacity}` : t('noSeatLimit')}</div>
+            <div className="stat__value">{r.max_capacity ? <span dir="ltr">{r.max_capacity - (r.seats_left ?? 0)} / {r.max_capacity}</span> : t('noSeatLimit')}</div>
             {full && <span className="tag">{t('homeFull')}</span>}
           </div>
         </div>

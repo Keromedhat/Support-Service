@@ -121,7 +121,7 @@ export function DashTargets() {
                             const a = v.actual(m.id, s.id), tg = v.target(m.id, s.id);
                             return (
                               <td key={m.id}>
-                                <span className="tgt-cellnum">{f.number(a)} / {tg == null ? '—' : f.number(tg)}</span>
+                                <span className="tgt-cellnum" dir="ltr">{f.number(a)} / {tg == null ? '—' : f.number(tg)}</span>
                                 {tg != null && <> <span className="muted small">{pct(a, tg)}</span> <Status actual={a} target={tg} /></>}
                               </td>
                             );
@@ -157,7 +157,7 @@ function Funnel({ steps }: { steps: { id: number; label: string; actual: number;
                 {prev.target && s.target ? <span className="muted"> · {t('tgtPlanned', { p: `${Math.round((s.target / prev.target) * 100)}%` })}</span> : null}
               </div>
             )}
-            <div className="tgt-funnel__head"><strong>{s.label}</strong><span>{f.number(s.actual)} / {s.target == null ? '—' : f.number(s.target)}</span></div>
+            <div className="tgt-funnel__head"><strong>{s.label}</strong><span dir="ltr">{f.number(s.actual)} / {s.target == null ? '—' : f.number(s.target)}</span></div>
             <div className="tgt-funnel__track">
               <span className="tgt-funnel__bar" style={{ width: `${(s.actual / max) * 100}%`, background: C.one }} />
               {s.target != null && <span className="tgt-funnel__mark" style={{ insetInlineStart: `${(s.target / max) * 100}%`, borderColor: C.target }} title={`${t('tgtTarget')}: ${f.number(s.target)}`} />}
