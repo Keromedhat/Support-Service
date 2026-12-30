@@ -126,7 +126,7 @@ export function SearchSelect({ label, value, onChange, options, placeholder, hin
   options: PickOption[];
   placeholder?: string;
   hint?: string;
-  emptyLabel?: string;                        // a row that clears the choice ("a new beneficiary")
+  emptyLabel?: string;                        // a row that clears the choice ("a new client")
   createLabel?: (q: string) => string;        // the row offered when nothing matches
   onCreate?: (q: string) => void;
   disabled?: boolean;
