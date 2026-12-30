@@ -1241,3 +1241,31 @@ body { font-size: 16px; line-height: 1.6; }
 .combo__opt--empty { color: var(--muted, #6b7280); cursor: default; }
 .combo__sub { color: var(--muted, #6b7280); font-size: .8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .combo__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== dashboards: one toolbar row =====
+   The page title sits on the right, then the page's own filters, then the two downloads on the left,
+   so nothing sits on a line of its own above the cards. Below 1100px the row wraps instead of squeezing. */
+.bi-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem .9rem; flex-wrap: nowrap; margin-bottom: .5rem; }
+.bi-head__lead { display: flex; flex-direction: column; min-width: 0; flex: 0 1 auto; }
+.bi-head__title { line-height: 1.15; white-space: nowrap; }
+.bi-head__sub { font-size: .72rem; margin-top: .1rem; max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bi-head__bar { display: flex; align-items: center; gap: .32rem; flex: 0 1 auto; min-width: 0; margin-inline-start: auto; }
+.bi-head__bar .bi-slicers { flex-wrap: nowrap; align-items: center; gap: .32rem; margin: 0; }
+.bi-head__bar .bi-slicer { min-width: 0; padding: .16rem .4rem; }
+.bi-head__bar .bi-slicer__label { font-size: .58rem; }
+.bi-head__bar .bi-slicer select { font-size: .78rem; max-width: 7.5rem; }
+.bi-head__bar .bi-reset { padding: .35rem .1rem; white-space: nowrap; font-size: .8rem; }
+.bi-head__bar .bi-tools { margin: 0; flex: none; }
+.bi-head__bar .bi-tool { padding: .3rem .5rem; font-size: .74rem; white-space: nowrap; }
+@media (min-width: 1100px) { .bi-head__title { font-size: 1.22rem; } }
+.bi-head__bar .bi-chip { white-space: nowrap; }
+/* on a wide screen the row is one line, so the one-line hint under the title gives way (it stays on the h1 as a tooltip) */
+@media (min-width: 1100px) { .bi-head__sub { display: none; } }
+@media (max-width: 1099px) {
+  .bi-head { flex-wrap: wrap; }
+  .bi-head__bar { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .bi-head__bar .bi-slicers { flex-wrap: wrap; }
+}
+/* and the cards start higher: less air between the tabs, the row and the grid */
+.bi .tabs--hub { margin-bottom: .45rem; }
+@media (min-width: 1000px) and (min-height: 560px) { .bi { padding-top: .4rem; } }
