@@ -72,8 +72,8 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
   const remove = async () => {
     const name = data?.me?.full_name ?? '';
     const typed = await ask({
-      title: L('حذف المستفيد نهائي', 'Delete the beneficiary for good'),
-      label: L('اكتب اسم المستفيد زي ما هو مكتوب', 'Type the beneficiary name exactly'),
+      title: L('حذف العميل نهائي', 'Delete the client for good'),
+      label: L('اكتب اسم العميل زي ما هو مكتوب', 'Type the client name exactly'),
       hint: L('الحذف مش بيرجع تاني. لو عليه جلسات أو فلوس أو مخالفات، المركز هيرفض ويقولك عليه إيه.',
               'This cannot be undone. If the record has sessions, money or violations, it is refused and you are told what is attached.'),
       placeholder: name,
@@ -89,7 +89,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
     const r = await callCns('cns_beneficiary_delete', { p_beneficiary_id: beneficiaryId });
     setBusy(false);
     if (r.ok) {
-      onChanged({ kind: 'success', text: L('المستفيد اتحذف نهائي.', 'The beneficiary was deleted for good.') });
+      onChanged({ kind: 'success', text: L('العميل اتحذف نهائي.', 'The client was deleted for good.') });
       onClose();
       return;
     }
@@ -103,7 +103,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
     const name = data?.me?.full_name ?? '';
     const typed = await ask({
       title: L('حذف قسري — كل حاجة هتتشال', 'Force delete - everything goes'),
-      label: L('اكتب اسم المستفيد زي ما هو مكتوب', 'Type the beneficiary name exactly'),
+      label: L('اكتب اسم العميل زي ما هو مكتوب', 'Type the client name exactly'),
       hint: L('ده مش الحذف العادي: بيمسح الجلسات والفلوس والمخالفات كمان.', 'This is not the usual delete: sessions, money and violations go too.'),
       placeholder: name, required: true, confirm: L('التالي', 'Next'),
     });
@@ -128,7 +128,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
     const r = await callCns('cns_beneficiary_force_delete', { p_beneficiary_id: beneficiaryId, p_confirm_name: name });
     setBusy(false);
     if (r.ok) {
-      onChanged({ kind: 'success', text: L('المستفيد اتحذف، ومعاه كل اللي كان متعلق بيه.', 'The beneficiary and everything attached were deleted.') });
+      onChanged({ kind: 'success', text: L('العميل اتحذف، ومعاه كل اللي كان متعلق بيه.', 'The client and everything attached were deleted.') });
       onClose();
       return;
     }
@@ -140,7 +140,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
       <div className="drawer__scrim" onClick={onClose} />
       <section className="drawer__panel drawer__panel--wide">
         <header className="drawer__head">
-          <div><h2 className="drawer__title">{data?.me?.full_name ?? L('ملف المستفيد', 'Beneficiary file')}</h2>
+          <div><h2 className="drawer__title">{data?.me?.full_name ?? L('ملف العميل', 'Client file')}</h2>
             <div className="muted small">{data?.me?.person_code ?? ''} {data?.me?.is_banned ? L('— موقوف', '— banned') : ''}</div></div>
           <span className="row" style={{ gap: 6 }}>
             <button className="btn btn--ghost btn--small no-print" onClick={printPage}>{L('طباعة', 'Print')}</button>
@@ -148,10 +148,10 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
           </span>
         </header>
         <div className="drawer__body">
-          <PrintHead title={L('ملف المستفيد', 'Beneficiary file')} subtitle={data?.me?.full_name ?? ''} />
+          <PrintHead title={L('ملف العميل', 'Client file')} subtitle={data?.me?.full_name ?? ''} />
           {(error || data?.loadError) && <Notice kind="error">{error || data?.loadError}</Notice>}
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-          {loading && !data ? <Spinner /> : !data?.me ? <Notice kind="error">{L('المستفيد مش موجود.', 'Beneficiary not found.')}</Notice> : (
+          {loading && !data ? <Spinner /> : !data?.me ? <Notice kind="error">{L('العميل مش موجود.', 'Client not found.')}</Notice> : (
             <>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
                 <Chip tone="blue">{L('جلسات', 'Sessions')}: {f.number(data.me.sessions_total)}</Chip>
@@ -194,7 +194,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
                   {data.phones.length === 0 ? <tr><td colSpan={3} className="muted">{L('مفيش موبايلات مسجلة', 'No phones')}</td></tr>
                     : data.phones.map((p) => (
                       <tr key={p.id}><td><bdi className="mono">{p.phone}</bdi></td>
-                        <td>{p.owner === 'guardian' ? L('ولي أمر', 'Guardian') : L('صاحب الملف', 'The beneficiary')}</td>
+                        <td>{p.owner === 'guardian' ? L('ولي أمر', 'Guardian') : L('صاحب الملف', 'The client')}</td>
                         <td>{p.is_primary ? <Chip tone="green">{L('أساسي', 'Primary')}</Chip> : '—'}</td></tr>
                     ))}
                 </tbody>
@@ -204,7 +204,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
                   <input className="field__input" value={phone.phone} onChange={(e) => setPhone({ ...phone, phone: e.target.value })} /></label>
                 <label className="field" style={{ maxWidth: 170 }}><span className="field__label">{L('صاحب الرقم', 'Owner')}</span>
                   <select className="field__input field__select" value={phone.owner} onChange={(e) => setPhone({ ...phone, owner: e.target.value })}>
-                    <option value="self">{L('صاحب الملف', 'The beneficiary')}</option>
+                    <option value="self">{L('صاحب الملف', 'The client')}</option>
                     <option value="guardian">{L('ولي أمر', 'Guardian')}</option>
                   </select></label>
                 <label className="row small" style={{ gap: 6 }}><input type="checkbox" checked={phone.primary}
@@ -255,7 +255,7 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
               <h3 className="h3">{L('الملف والحساب', 'File and account')}</h3>
               <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                 <div style={{ minWidth: 260, flex: '1 1 260px' }}>
-                  <SearchSelect label={L('دمج في مستفيد تاني (لو مكرر)', 'Merge into another beneficiary (duplicate)')}
+                  <SearchSelect label={L('دمج في عميل تاني (لو مكرر)', 'Merge into another client (duplicate)')}
                                 value={mergeInto} onChange={setMergeInto}
                                 placeholder={L('اكتب الاسم أو افتح القايمة', 'Type the name or open the list')}
                                 options={data.others.map((b) => ({
@@ -273,15 +273,15 @@ export function BeneficiaryDetail({ beneficiaryId, onClose, onChanged }:
               </div>
               {!data.perms?.can_archive_beneficiaries && <p className="muted small">{L('صلاحية الأرشفة بتتظبط من صلاحيات المستخدم في المركز.', 'The archive permission is set on the account in the centre.')}</p>}
 
-              {/* الحذف النهائي تحت، لوحده — مش عايزين ضغطة غلط تمسح مستفيد */}
+              {/* الحذف النهائي تحت، لوحده — مش عايزين ضغطة غلط تمسح عميل */}
               <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
                 <button className="btn btn--danger-ghost btn--small" disabled={busy || !data.perms?.can_archive_beneficiaries}
                         title={data.perms?.can_archive_beneficiaries ? L('حذف نهائي — مش بيرجع', 'Delete for good — cannot be undone')
                                                                    : L('مش معاك صلاحية الأرشفة', 'No archive permission')}
                         onClick={remove}>
                   {L('حذف نهائي', 'Delete for good')}</button>
-                <span className="muted small">{L('الحذف النهائي مش بيرجع. لو المستفيد عليه جلسات أو فلوس أو مخالفات، المركز هيرفض ويقولك عليه إيه — استخدم الأرشفة.',
-                                                     'A permanent delete cannot be undone. If the beneficiary has sessions, money or violations, it is refused and you are told what is attached — use Archive.')}</span>
+                <span className="muted small">{L('الحذف النهائي مش بيرجع. لو العميل عليه جلسات أو فلوس أو مخالفات، المركز هيرفض ويقولك عليه إيه — استخدم الأرشفة.',
+                                                     'A permanent delete cannot be undone. If the client has sessions, money or violations, it is refused and you are told what is attached — use Archive.')}</span>
               </div>
               {refused && (
                 <div className="notice notice--error" style={{ marginTop: 10 }}>
