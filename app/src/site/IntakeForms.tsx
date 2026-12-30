@@ -88,7 +88,7 @@ export function SessionRequestModal({ onClose, initialCounsellor }: { onClose: (
     if (email.trim() && !EMAIL.test(email.trim())) e.email = L('راجع صيغة البريد.', 'Check the e-mail address.');
     if (age && (Number(age) < 1 || Number(age) > 120)) e.age = L('السن بين 1 و120.', 'The age is between 1 and 120.');
     if (picked?.married_only && married === 'no') {
-      e.married = L('المشير ده بيستقبل المتزوجين فقط. اختار «رشّحولي الأنسب» أو غيّر الحالة.', 'This counsellor sees married beneficiaries only. Choose "recommend someone" or change the status.');
+      e.married = L('المشير ده بيستقبل المتزوجين فقط. اختار «رشّحولي الأنسب» أو غيّر الحالة.', 'This counsellor sees married clients only. Choose "recommend someone" or change the status.');
     }
     return e;
   }
