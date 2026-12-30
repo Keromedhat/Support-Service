@@ -87,8 +87,8 @@ export function Beneficiaries() {
                       {b.archived_at && <Chip tone="grey">{L('مؤرشف', 'Archived')}</Chip>}</td>
                     <td className="hide-sm mono">{b.person_code ?? '—'}</td>
                     <td><bdi className="mono">{b.phone ?? '—'}</bdi></td>
-                    <td className="hide-sm muted small">{b.age ?? '—'} / {b.is_married == null ? '—' : b.is_married ? L('متزوج', 'Married') : L('أعزب', 'Single')}</td>
-                    <td>{f.number(b.sessions_attended)} / {f.number(b.sessions_total)}</td>
+                    <td className="hide-sm muted small"><span dir="ltr">{b.age ?? '—'}</span> / {b.is_married == null ? '—' : b.is_married ? L('متزوج', 'Married') : L('أعزب', 'Single')}</td>
+                    <td><span dir="ltr">{f.number(b.sessions_attended)} / {f.number(b.sessions_total)}</span></td>
                     <td>{Number(b.outstanding) > 0 ? f.money(b.outstanding) : '—'}</td>
                     <td className="row" style={{ justifyContent: 'flex-end' }}>
                       <button className="btn btn--ghost btn--small" onClick={() => setOpen(b.beneficiary_id)}>{L('الملف', 'File')}</button>
