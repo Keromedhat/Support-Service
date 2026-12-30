@@ -45,20 +45,20 @@ export function Beneficiaries() {
       <CounsellingTabs />
       <header className="page__head page__head--row page__head--line">
         <div>
-          <h1 className="h1">{L('المستفيدون', 'Beneficiaries')}</h1>
-          <p className="muted">{L('ملف كل مستفيد: بياناته وموبايلاته وجلساته ومخالفاته، والحجز له من نفس المكان.',
-                                   'Each beneficiary file: details, phones, sessions and violations.')}</p>
+          <h1 className="h1">{L('العملاء', 'Clients')}</h1>
+          <p className="muted">{L('ملف كل عميل: بياناته وموبايلاته وجلساته ومخالفاته، والحجز له من نفس المكان.',
+                                   'Each client file: details, phones, sessions and violations.')}</p>
         </div>
         <span className="row" style={{ gap: 6 }}>
           <button className="btn btn--primary btn--small" onClick={() => setAdding(true)}>
-            <Icon d={icons.userPlus} size={16} /> {L('مستفيد جديد', 'New beneficiary')}</button>
+            <Icon d={icons.userPlus} size={16} /> {L('عميل جديد', 'New client')}</button>
           <button className="btn btn--ghost btn--small" onClick={() => downloadCsv(`beneficiaries-${filter}.csv`,
             [L('الاسم', 'Name'), L('الكود', 'Code'), L('الموبايل', 'Mobile'), L('السن', 'Age'), L('متزوج', 'Married'),
              L('جلسات', 'Sessions'), L('حضر', 'Attended'), L('متأخرات', 'Outstanding'), L('موقوف', 'Banned'), L('مؤرشف', 'Archived')],
             filtered.map((b) => [b.full_name, b.person_code ?? '', b.phone ?? '', b.age ?? '', b.is_married ? 'نعم' : '',
               b.sessions_total, b.sessions_attended, b.outstanding, b.is_banned ? 'نعم' : '', b.archived_at ? 'نعم' : '']))}>
             {L('CSV', 'CSV')}</button>
-          <button className="btn btn--ghost btn--small" onClick={() => printBlock(L('المستفيدون', 'Beneficiaries'))}>{L('طباعة', 'Print')}</button>
+          <button className="btn btn--ghost btn--small" onClick={() => printBlock(L('العملاء', 'Clients'))}>{L('طباعة', 'Print')}</button>
         </span>
       </header>
 
@@ -104,7 +104,7 @@ export function Beneficiaries() {
 
       {open && <BeneficiaryDetail beneficiaryId={open} onClose={() => setOpen(null)} onChanged={async (m) => { setMsg(m); await reload(); }} />}
       {adding && <BeneficiaryForm onClose={() => setAdding(false)}
-                                  onSaved={async (m) => { setAdding(false); setMsg(m ?? { kind: 'success', text: L('اتضاف المستفيد.', 'Beneficiary added.') }); await reload(); }} />}
+                                  onSaved={async (m) => { setAdding(false); setMsg(m ?? { kind: 'success', text: L('اتضاف العميل.', 'Client added.') }); await reload(); }} />}
     </>
   );
 }
