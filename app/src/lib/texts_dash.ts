@@ -23,6 +23,9 @@ export const dashTexts = {
   dashDay:             { en: 'Day', ar: 'اليوم' },
   dashAllDays:         { en: 'All days', ar: 'كل الأيام' },
   dashSessionsAttended:{ en: 'Attended sessions', ar: 'جلسات حضرت' },
+  /* the card he asked for on Dec 30, 2026: anyone who joined from the start of 2027 */
+  dashNewPeople:       { en: 'New people', ar: 'الجدد' },
+  dashNewPeopleSub:    { en: 'joined since 1/1/2027', ar: 'اتضافوا من 1/1/2027' },
   dashNoShow:          { en: 'No-show', ar: 'لم يحضر' },
   dashCancelled:       { en: 'Cancelled', ar: 'ملغاة' },
   dashSessionValue:    { en: 'Sessions value', ar: 'قيمة الجلسات' },

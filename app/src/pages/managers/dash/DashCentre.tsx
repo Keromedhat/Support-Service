@@ -1,4 +1,5 @@
 import { useLoad } from '../../../lib/data';
+import { countNewBeneficiaries } from '../../../lib/newcomers';
 import { useI18n } from '../../../lib/i18n';
 import { isCombinedViewer, useAuth } from '../../../lib/auth';
 import { Notice, Spinner } from '../../../components/ui';
@@ -25,16 +26,19 @@ export function DashCentre() {
   const [period, set] = useYmd(true);
 
   const { data, loading, error } = useLoad(async () => {
-    const [report, trends, share] = await Promise.all([
+    const [report, trends, share, newcomers] = await Promise.all([
       callCns('cns_report_summary', { p_from: period.from, p_to: period.to }),
       callCns('cns_trends', { p_from: period.from, p_to: period.to }),
       callCns('cns_share_summary', { p_from: period.from, p_to: period.to }),
+      countNewBeneficiaries(),
     ]);
     const failed = (r: Record<string, unknown>) => r.ok === false;
     return {
       report: (failed(report) ? null : report) as unknown as Report | null,
       trends: (Array.isArray(trends) ? trends : []) as unknown as Trend[],
       share: (failed(share) ? null : share) as unknown as Share | null,
+      // the newcomers card has its own fixed floor (1/1/2027), so the period slicer does not change it
+      newPeople: newcomers.count,
       msg: failed(report) ? answerNotice(report, true) : null,
     };
   }, [period.from, period.to]);
@@ -70,6 +74,8 @@ export function DashCentre() {
             <Kpi label={t('dashSessionsAttended')} value={money(r?.sessions_attended)} accent={C.one} />
             <Kpi label={t('dashCollected')} value={money(num(r?.collected_cash) + num(r?.collected_transfer))} accent={C.one} />
             <Kpi label={t('dashUnpaid')} value={money(r?.unpaid_total)} sub={t('dashUnpaidSessions', { n: money(r?.unpaid_sessions) })} accent={C.one} />
+            <Kpi label={t('dashNewPeople')} value={data.newPeople == null ? '—' : money(data.newPeople)}
+                 sub={t('dashNewPeopleSub')} accent={C.one} />
           </div>
           <div className="bi-kpis bi-kpis--secondary">
             <Kpi label={t('dashSessionValue')} value={money(r?.sessions_value)} accent={C.one} />
