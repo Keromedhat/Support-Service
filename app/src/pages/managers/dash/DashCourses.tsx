@@ -7,7 +7,7 @@ import { isCombinedViewer, useAuth } from '../../../lib/auth';
 import { Notice, Spinner } from '../../../components/ui';
 import type { EnrollmentRow, RoundRow } from '../../service/common';
 import { BarList, C, ColumnChart, fetchAll, Group, Kpi, Slicer, Visual, type BarItem } from './charts';
-import { monthShort } from './DashFrame';
+import { DashBar, monthShort } from './DashFrame';
 import { inPeriod, useYmd, YmdSlicers } from './Ymd';
 
 const yearOf = (d: string | null | undefined) => (d ? Number(d.slice(0, 4)) : null);
@@ -98,24 +98,23 @@ export function DashCourses() {
   const years: [string, string][] = [...new Set([new Date().getFullYear(), ...(data?.rounds ?? []).map((r) => yearOf(r.start_date)).filter((y): y is number => y != null)])]
     .sort((a, b) => b - a).map((y): [string, string] => [String(y), String(y)]);
   const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : '—');
-  const anyFilter = Boolean(segment || type || course);
+  const anyFilter = Boolean(segment || type || course || period.any);
   const toggle = (cur: string, set: (v: string) => void) => (k: string) => set(cur === k ? '' : k);
 
   return (
     <>
-      <header className="bi-head">
-        <div>
-          <h1 className="bi-head__title">{t(isCombinedViewer(me) ? 'navService' : 'dashPageCourses')}</h1>
-          <p className="bi-head__sub">{t('dashCoursesPageHint')}</p>
-        </div>
-        <div className="bi-slicers">
-        <YmdSlicers period={period} years={years.map(([y]) => Number(y))} set={setPeriod} />
+      <DashBar title={t(isCombinedViewer(me) ? 'navService' : 'dashPageCourses')} sub={t('dashCoursesPageHint')}>
+        <YmdSlicers period={period} years={years.map(([y]) => Number(y))} set={setPeriod} hideReset />
         <Slicer label={t('segment')} value={segment} onChange={setSegment} options={opts((r) => [r.segment_name, lt('segment_types', r.segment_name)])} allText={t('allSegments')} />
         <Slicer label={t('contentType')} value={type} onChange={setType} options={opts((r) => [r.content_type, lt('content_types', r.content_type)])} allText={t('allTypes')} />
         <Slicer label={t('course')} value={course} onChange={setCourse} options={opts((r) => [String(r.content_id), r.content_name])} allText={t('dashAllCourses')} />
-        {anyFilter && <button type="button" className="bi-reset" onClick={() => { setSegment(''); setType(''); setCourse(''); }}>{t('dashClearFilters')}</button>}
-      </div>
-      </header>
+        {anyFilter && (
+          <button type="button" className="bi-reset"
+                  onClick={() => { setSegment(''); setType(''); setCourse(''); setPeriod({ year: '', month: '', day: '' }); }}>
+            {t('dashClearFilters')}
+          </button>
+        )}
+      </DashBar>
 
       {error && <Notice kind="error">{error}</Notice>}
       {error ? null : !v || loading ? <Spinner /> : (

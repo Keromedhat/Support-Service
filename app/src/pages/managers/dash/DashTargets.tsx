@@ -5,6 +5,7 @@ import { useI18n } from '../../../lib/i18n';
 import { Notice, Spinner } from '../../../components/ui';
 import { C, fetchAll, Kpi, PaceChart, Slicer, Visual } from './charts';
 import { MEASURES, paceShare, SERVICE, statusOf, statusText, type TargetEvent, type TargetRow } from '../targets_common';
+import { DashBar } from './DashFrame';
 
 /** Page 3: targets vs what really happened, and where we should be by today (quarter pace). Service only for now. */
 export function DashTargets() {
@@ -60,19 +61,13 @@ export function DashTargets() {
 
   return (
     <>
-      <header className="bi-head">
-        <div>
-          <h1 className="bi-head__title">{t('dashPageTargets')}</h1>
-          <p className="bi-head__sub">{t('tgtDashHint', { p: Math.round(share * 100) })}</p>
-        </div>
-        <div className="bi-slicers">
-          <Slicer label={t('dashYear')} value={year} onChange={setYear} options={years} />
-          <Slicer label={t('department')} value={String(SERVICE)} onChange={() => undefined} options={[[String(SERVICE), t('partService')]]} />
-          <Slicer label={t('segment')} value={segment} onChange={setSegment}
-                  options={segments.map((s): [string, string] => [String(s.id), itemName(s, lang)])} allText={t('allSegments')} />
-          {segment && <button type="button" className="bi-reset" onClick={() => setSegment('')}>{t('dashClearFilters')}</button>}
-        </div>
-      </header>
+      <DashBar title={t('dashPageTargets')} sub={t('tgtDashHint', { p: Math.round(share * 100) })}>
+        <Slicer label={t('dashYear')} value={year} onChange={setYear} options={years} />
+        <Slicer label={t('department')} value={String(SERVICE)} onChange={() => undefined} options={[[String(SERVICE), t('partService')]]} />
+        <Slicer label={t('segment')} value={segment} onChange={setSegment}
+                options={segments.map((s): [string, string] => [String(s.id), itemName(s, lang)])} allText={t('allSegments')} />
+        {segment && <button type="button" className="bi-reset" onClick={() => setSegment('')}>{t('dashClearFilters')}</button>}
+      </DashBar>
 
       {error && <Notice kind="error">{error}</Notice>}
       {error ? null : !v || loading ? <Spinner /> : !v.hasTargets ? (

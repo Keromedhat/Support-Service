@@ -6,6 +6,7 @@ import { Notice, Spinner } from '../../../components/ui';
 import { answerNotice, callCns } from '../../counselling/common';
 import { BarList, C, ColumnChart, Group, Kpi, Visual, type BarItem } from './charts';
 import { useYmd, YmdSlicers } from './Ymd';
+import { DashBar } from './DashFrame';
 
 type Report = {
   sessions_attended: number; sessions_no_show: number; sessions_cancelled: number; sessions_value: number;
@@ -58,13 +59,9 @@ export function DashCentre() {
 
   return (
     <>
-      <header className="bi-head">
-        <div>
-          <h1 className="bi-head__title">{t(isCombinedViewer(me) ? 'navCentre' : 'dashPageCentre')}</h1>
-          <p className="bi-head__sub">{t('dashCentreHint')}</p>
-        </div>
+      <DashBar title={t(isCombinedViewer(me) ? 'navCentre' : 'dashPageCentre')} sub={t('dashCentreHint')}>
         <YmdSlicers period={period} set={set} />
-      </header>
+      </DashBar>
 
       {error && <Notice kind="error">{error}</Notice>}
       {data?.msg && <Notice kind={data.msg.kind}>{data.msg.text}</Notice>}

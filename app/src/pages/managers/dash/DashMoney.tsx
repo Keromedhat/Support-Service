@@ -4,7 +4,7 @@ import { useI18n } from '../../../lib/i18n';
 import { Notice, Spinner } from '../../../components/ui';
 import type { EnrollmentRow } from '../../service/common';
 import { BarList, C, ColumnChart, fetchAll, Kpi, Slicer, Visual, type BarItem } from './charts';
-import { monthShort } from './DashFrame';
+import { DashBar, monthShort } from './DashFrame';
 
 type Entry = { ledger_entry_id: number; entry_date: string; entry_year: number; entry_month: number; department_id: number; department: string;
   cash_flow_type_id: number; amount: number; level1_name: string; level2_name: string; level3_name: string; payment_method: string;
@@ -85,19 +85,13 @@ export function DashMoney() {
 
   return (
     <>
-      <header className="bi-head">
-        <div>
-          <h1 className="bi-head__title">{t('dashPageMoney')}</h1>
-          <p className="bi-head__sub">{t('dashMoneyPageHint')}</p>
-        </div>
-        <div className="bi-slicers">
+      <DashBar title={t('dashPageMoney')} sub={t('dashMoneyPageHint')}>
         <Slicer label={t('dashYear')} value={year} onChange={setYear} options={years} allText={t('dashAllYears')} />
         <Slicer label={t('department')} value={dept} onChange={setDept} options={depts} allText={t('allDepartments')} />
         <Slicer label={t('paymentMethod')} value={method} onChange={setMethod} options={methods} allText={t('allMethods')} />
         {item && <span className="bi-chip">{item}<button type="button" onClick={() => setItem('')} aria-label={t('dashClearFilters')}>×</button></span>}
         {(dept || method || item) && <button type="button" className="bi-reset" onClick={() => { setDept(''); setMethod(''); setItem(''); }}>{t('dashClearFilters')}</button>}
-      </div>
-      </header>
+      </DashBar>
 
       {error && <Notice kind="error">{error}</Notice>}
       {error ? null : !v || loading ? <Spinner /> : (

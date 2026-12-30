@@ -7,7 +7,7 @@ import { Notice, Spinner } from '../../../components/ui';
 import { useI18n } from '../../../lib/i18n';
 import { isCombinedViewer, useAuth } from '../../../lib/auth';
 import { C, ColumnChart, Group, Kpi, Visual } from './charts';
-import { monthShort } from './DashFrame';
+import { DashBar, monthShort } from './DashFrame';
 import { useYmd, YmdSlicers } from './Ymd';
 
 type Money = {
@@ -123,17 +123,12 @@ export function CombinedReport() {
 
   return (
     <>
-      <header className="bi-head">
-        <div>
-          <h1 className="bi-head__title">{isCombinedViewer(me) ? t('navCombined') : (ar ? 'التقرير المجمّع' : 'Combined report')}</h1>
-          <p className="bi-head__sub">{ar ? 'المساندة والمشورة في مجموعة أرقام واحدة، من خزانة واحدة وجدول ناس واحد.'
-                                            : 'Support service and counselling in one set of numbers, from one cash book and one people table.'}</p>
-        </div>
-        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-          {me?.is_manager && <Link className="btn btn--ghost btn--small" to="/managers/applications">{ar ? 'طلبات جديدة' : 'New applications'} · {f.number(pendingApplications)}</Link>}
-          <YmdSlicers period={period} set={setPeriod} />
-        </div>
-      </header>
+      <DashBar title={isCombinedViewer(me) ? t('navCombined') : (ar ? 'التقرير المجمّع' : 'Combined report')}
+               sub={ar ? 'المساندة والمشورة في مجموعة أرقام واحدة، من خزانة واحدة وجدول ناس واحد.'
+                       : 'Support service and counselling in one set of numbers, from one cash book and one people table.'}>
+        {me?.is_manager && <Link className="btn btn--ghost btn--small" to="/managers/applications">{ar ? 'طلبات جديدة' : 'New applications'} · {f.number(pendingApplications)}</Link>}
+        <YmdSlicers period={period} set={setPeriod} />
+      </DashBar>
 
       {error && <Notice kind="error">{error}</Notice>}
       {busy && !r ? <Spinner /> : (
