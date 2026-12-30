@@ -1269,3 +1269,33 @@ body { font-size: 16px; line-height: 1.6; }
 /* and the cards start higher: less air between the tabs, the row and the grid */
 .bi .tabs--hub { margin-bottom: .45rem; }
 @media (min-width: 1000px) and (min-height: 560px) { .bi { padding-top: .4rem; } }
+
+/* ===== public-site requests: the shape he asked for (the list and its drawer) ===== */
+.applications > .req { display: block; gap: 0; }
+.req { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); margin-bottom: 1.6rem; }
+.req__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.05rem 1.3rem; border-bottom: 1px solid var(--border); }
+.req__title { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.1rem; color: var(--primary-deep); }
+.req__count { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 .4rem; border-radius: 99px; background: #EDF1F7; color: #475569; font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.req__hint { margin: .2rem 0 0; color: var(--muted); font-size: .85rem; }
+.req__table th { padding: .8rem 1.3rem; }
+.req__table td { padding: .9rem 1.3rem; }
+.req__table .who strong { font-weight: 700; }
+.req__pill { display: inline-block; padding: .3rem .65rem; border-radius: 8px; background: #EDF2FA; color: var(--primary-deep); font-size: .84rem; font-weight: 600; }
+.req__go { white-space: nowrap; }
+.req__empty { margin: 0; padding: 2rem 1.3rem; text-align: center; color: var(--muted); }
+
+/* the enrollment drawer: three money tiles, then the actions in his order */
+.enr-money { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .55rem; margin: .9rem 0 .7rem; }
+.enr-money__cell { background: #F4F7FC; border: 1px solid #E3EAF5; border-radius: 12px; padding: .65rem .5rem; text-align: center; }
+.enr-money__cell span { display: block; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.enr-money__cell b { display: block; margin-top: .15rem; font-size: 1.05rem; font-weight: 700; color: var(--primary-deep); font-variant-numeric: tabular-nums; }
+.enr-money__cell--paid b { color: var(--success); }
+.enr-money__cell--due { background: #FDF2F2; border-color: #F3D9D9; }
+.enr-money__cell--due b { color: #B42318; }
+.enr-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .38rem .7rem; border: 1px solid #DCE3EE; border-radius: 10px; background: #fff; color: var(--primary-deep); font-size: .84rem; font-weight: 600; text-decoration: none; }
+.enr-chip:hover { background: var(--primary-light); }
+.enr-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.enr-main .btn, .enr-more .btn { justify-content: center; }
+@media (max-width: 560px) { .enr-money { grid-template-columns: 1fr; } }
+.enr-more .btn { white-space: nowrap; font-size: .85rem; padding: 0 .5rem; }
+.drawer__body > .empty { background: #F7F9FC; border: 1px solid #E9EEF6; border-radius: 12px; padding: 1.6rem 1rem; }
