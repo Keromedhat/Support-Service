@@ -100,6 +100,15 @@ export function CoursePageEditor() {
     setBusy(false);
     reload();
   }
+  /** A course that was made before the usual questions existed: put them on its form in one press. */
+  async function addDefaults() {
+    setBusy(true); setMsg(null);
+    const r = await callRule('course_questions_default', { p_content_id: id });
+    setBusy(false);
+    setMsg({ kind: r.ok ? 'success' : 'error', text: r.ok ? t('pgDefaultQuestionsOk') : codeText(r.code, r.msg) });
+    if (r.ok) reload();
+  }
+
   async function toggle(q: Question) {
     setBusy(true);
     await saveQuestion(q, { is_active: !q.is_active });
@@ -158,7 +167,10 @@ export function CoursePageEditor() {
         <section className="card">
           <div className="row pg-qhead">
             <h2 className="h2">{t('pgSectionForm')}</h2>
-            {canEdit && <button className="btn btn--ghost btn--small" onClick={() => setEditQ('new')}>+ {t('pgAddQuestion')}</button>}
+            {canEdit && <div className="row">
+              {active.length === 0 && <button className="btn btn--ghost btn--small" disabled={busy} onClick={() => void addDefaults()}>{t('pgDefaultQuestions')}</button>}
+              <button className="btn btn--ghost btn--small" onClick={() => setEditQ('new')}>+ {t('pgAddQuestion')}</button>
+            </div>}
           </div>
           <p className="muted small">{t('pgFormHint')}</p>
           {questions.length === 0 ? <Empty>{t('pgNoQuestions')}</Empty> : (
