@@ -7,7 +7,7 @@ import { useL, type Msg } from './common';
 type Cns = { therapist_id: string; full_name: string; person_code: string | null; accepts_individual: boolean; accepts_couple: boolean };
 
 /**
- * A new beneficiary (مستفيد جديد).
+ * A new client (عميل جديد).
  * The centre's own rule (api.cns_beneficiary_create) decides: the name is required, the phone is optional,
  * and nothing else is filled in for the user. Used by the centre's screen and by the Support Service
  * accounts that were given the "add beneficiaries" permission.
@@ -63,12 +63,12 @@ export function BeneficiaryForm({ onClose, onSaved }: { onClose: () => void; onS
       setBusy(false);
       if (!w.ok) {
         // the save stands; close the form and refresh the list so retrying cannot create a duplicate
-        onSaved({ kind: 'error', text: L(`اتضاف المستفيد، بس ماقدرش يدخل قايمة الانتظار: ${w.msg ?? ''}. ضيفه من شاشة قائمة الانتظار.`,
-                                             `The beneficiary was added, but the waiting list refused: ${w.msg ?? ''}. Add them from the waiting screen.`) });
+        onSaved({ kind: 'error', text: L(`اتضاف العميل، بس ماقدرش يدخل قايمة الانتظار: ${w.msg ?? ''}. ضيفه من شاشة قائمة الانتظار.`,
+                                             `The client was added, but the waiting list refused: ${w.msg ?? ''}. Add them from the waiting screen.`) });
         return;
       }
-      onSaved({ kind: 'success', text: L(`اتضاف المستفيد ودخل قايمة انتظار ${picked?.full_name ?? ''}.`,
-                                         `Beneficiary added and put on ${picked?.full_name ?? ''}'s waiting list.`) });
+      onSaved({ kind: 'success', text: L(`اتضاف العميل ودخل قايمة انتظار ${picked?.full_name ?? ''}.`,
+                                         `Client added and put on ${picked?.full_name ?? ''}'s waiting list.`) });
       return;
     }
     setBusy(false);
@@ -76,8 +76,8 @@ export function BeneficiaryForm({ onClose, onSaved }: { onClose: () => void; onS
   }
 
   return (
-    <Drawer title={L('مستفيد جديد', 'New beneficiary')}
-            subtitle={L('اكتب البيانات المعروفة فقط. الباقي يتكمّل من ملف المستفيد.', 'Type only what is known. The rest is completed in the beneficiary file.')}
+    <Drawer title={L('عميل جديد', 'New client')}
+            subtitle={L('اكتب البيانات المعروفة فقط. الباقي يتكمّل من ملف العميل.', 'Type only what is known. The rest is completed in the client file.')}
             onClose={onClose}>
       {error && <Notice kind="error">{error}</Notice>}
       <Field label={L('الاسم', 'Name')} value={name} onChange={(e) => setName(e.target.value)} autoFocus required />
@@ -88,11 +88,11 @@ export function BeneficiaryForm({ onClose, onSaved }: { onClose: () => void; onS
                    placeholder={L('غير محدد', 'Not stated')}
                    options={[['yes', L('متزوج', 'Married')], ['no', L('غير متزوج', 'Not married')]] as [string, string][]} />
       <Field label={L('ولي الأمر', 'Guardian')} value={guardian} onChange={(e) => setGuardian(e.target.value)}
-             hint={L('لو المستفيد قاصر.', 'For a minor.')} />
+             hint={L('لو العميل قاصر.', 'For a minor.')} />
 
       <h3 className="h3" style={{ marginTop: 14 }}>{L('قائمة الانتظار', 'Waiting list')}</h3>
       <p className="muted small" style={{ marginTop: -6 }}>
-        {L('لو عايز المستفيد يستنى عند مشير، اختاره هنا. من غير اختيار، مش هيدخل أي قايمة.',
+        {L('لو عايز العميل يستنى عند مشير، اختاره هنا. من غير اختيار، مش هيدخل أي قايمة.',
            'Pick a counsellor if this person should wait for one. With none picked, no list is touched.')}</p>
       <div className="grid2" style={{ alignItems: 'start' }}>
       <SelectField label={L('نوع الجلسة', 'Session type')} value={type} onChange={(e) => {
