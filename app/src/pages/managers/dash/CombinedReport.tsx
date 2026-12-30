@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../../lib/supabase';
 import { useFormat } from '../../../lib/data';
+import { countNewBeneficiaries, countNewCoursePeople } from '../../../lib/newcomers';
 import { Notice, Spinner } from '../../../components/ui';
 import { useI18n } from '../../../lib/i18n';
 import { isCombinedViewer, useAuth } from '../../../lib/auth';
@@ -43,18 +44,23 @@ export function CombinedReport() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pendingApplications, setPendingApplications] = useState(0);
+  const [newPeople, setNewPeople] = useState<{ courses: number | null; counselling: number | null } | null>(null);
 
   useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [from, to]);
 
   const load = async () => {
     setBusy(true);
-    const [report, monthly, courseApplications, counsellingApplications] = await Promise.all([
+    const [report, monthly, courseApplications, counsellingApplications, cnsNew, coursesNew] = await Promise.all([
       supabase.rpc('combined_report', { p_from: from, p_to: to }),
       supabase.rpc('combined_monthly', { p_from: from, p_to: to }),
       supabase.from('public_course_submissions').select('submission_id', { count: 'exact', head: true }).eq('processing_status', 'Pending'),
       supabase.from('counselling_submissions').select('submission_id', { count: 'exact', head: true }).eq('processing_status', 'Pending'),
+      countNewBeneficiaries(),
+      countNewCoursePeople(),
     ]);
     setBusy(false);
+    // each line counts its own new people; the card shows both together and the split underneath
+    setNewPeople({ counselling: cnsNew.count, courses: coursesNew.count });
     const rep = report.error ? { ok: false, msg: report.error.message } : (report.data as Report);
     setR(rep);
     setError(report.error?.message ?? monthly.error?.message ?? courseApplications.error?.message ?? counsellingApplications.error?.message ?? '');
@@ -71,6 +77,9 @@ export function CombinedReport() {
   const expShared = n(money.shared_expense);
   const outService = n(money.courses_outstanding);
   const outCns = n(money.counselling_outstanding);
+  const newCourses = newPeople?.courses ?? null;
+  const newCns = newPeople?.counselling ?? null;
+  const newPeopleTotal = newCourses == null || newCns == null ? null : newCourses + newCns;
   const sessions = n(r?.counselling?.attended);
   const counsellors = n(r?.counselling?.active_counsellors);
 
@@ -100,6 +109,8 @@ export function CombinedReport() {
     counsellingExpenses: ar ? 'مصروفات المشورة' : 'Counselling expenses',
     sessionsCount: ar ? 'عدد الجلسات اللي اتاخدت' : 'Sessions taken',
     counsellorsCount: ar ? 'عدد المشيرين' : 'Counsellors',
+    newPeople: ar ? 'الجدد' : 'New people',
+    newPeopleSub: ar ? 'من 1/1/2027' : 'since 1/1/2027',
     chartBoth: ar ? 'الإيرادات والمصروفات شهريًا (المساندة + المشورة)' : 'Revenue and expenses per month (both)',
     chartService: ar ? 'المساندة شهريًا' : 'Support service per month',
     chartCounselling: ar ? 'المشورة شهريًا' : 'Counselling per month',
@@ -108,6 +119,9 @@ export function CombinedReport() {
   };
 
   const pair = (a: string, b: string) => `${L.service} ${a} · ${L.counselling} ${b}`;
+  // the newcomers card: both lines together, with each line's own figure underneath
+  const newPeopleSub = `${L.newPeopleSub} · ${pair(newCourses == null ? '—' : f.number(newCourses),
+                                                 newCns == null ? '—' : f.number(newCns))}`;
 
   return (
     <>
@@ -145,6 +159,7 @@ export function CombinedReport() {
               <Kpi label={L.counsellingExpenses} value={f.money(expCns)} />
               <Kpi label={L.sessionsCount} value={f.number(sessions)} />
               <Kpi label={L.counsellorsCount} value={f.number(counsellors)} />
+              <Kpi label={L.newPeople} value={newPeopleTotal == null ? '—' : f.number(newPeopleTotal)} sub={newPeopleSub} />
             </div>
           </Group>
 
