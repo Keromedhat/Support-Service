@@ -4,7 +4,7 @@ import { callRule, supabase } from '../../lib/supabase';
 import { itemName, rows, todayISO, useData, useFormat, useListText, useLoad } from '../../lib/data';
 import { useI18n, type TextKey } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth';
-import { Chip, Drawer, Empty, Field, Notice, SelectField, Spinner, Stat, TextAreaField } from '../../components/ui';
+import { Chip, Drawer, Empty, Field, Notice, SelectField, Spinner, TextAreaField } from '../../components/ui';
 import { Icon, icons } from '../../components/Layout';
 import { EnrollmentStatus, PaymentStatus, roundTitle, type EnrollmentRow } from './common';
 import { FormAnswers, type FormAnswer } from './answers';
@@ -198,8 +198,8 @@ export function EnrollmentPanel({ enrollmentId, onClose, onChanged }: { enrollme
           )}
 
           <div className="row enr-links">
-            <Link className="btn btn--ghost btn--tiny" to={`/service/people/${e.person_id}`} onClick={onClose}><Icon d={icons.user} size={14} /> {t('openPerson')}</Link>
-            <Link className="btn btn--ghost btn--tiny" to={`/service/rounds/${e.round_id}`} onClick={onClose}><Icon d={icons.group} size={14} /> {t('openRound')}</Link>
+            <Link className="enr-chip" to={`/service/people/${e.person_id}`} onClick={onClose}><Icon d={icons.user} size={14} /> {t('openPerson')}</Link>
+            <Link className="enr-chip" to={`/service/rounds/${e.round_id}`} onClick={onClose}><Icon d={icons.group} size={14} /> {t('roundN', { n: e.round_number })}</Link>
           </div>
           <div className="row spread enr-status">
             <div className="row">
@@ -209,10 +209,10 @@ export function EnrollmentPanel({ enrollmentId, onClose, onChanged }: { enrollme
             <span className="muted small">{t('appliedAtLine', { d: f.dateTime(e.applied_at) })}</span>
           </div>
 
-          <div className="stats stats--compact stats--panel">
-            <Stat label={t('price')} value={f.money(e.net_price)} />
-            <Stat label={t('paid')} value={f.money(e.net_paid)} tone={e.net_paid > 0 ? 'green' : undefined} />
-            <div className={`stat${e.balance_due > 0 ? ' stat--red stat--alert' : ''}`}><div className="stat__label">{t('balanceDue')}</div><div className="stat__value">{f.money(e.balance_due)}</div></div>
+          <div className="enr-money">
+            <div className="enr-money__cell"><span>{t('price')}</span><b>{f.money(e.net_price)}</b></div>
+            <div className={`enr-money__cell${e.net_paid > 0 ? ' enr-money__cell--paid' : ''}`}><span>{t('paid')}</span><b>{f.money(e.net_paid)}</b></div>
+            <div className={`enr-money__cell${e.balance_due > 0 ? ' enr-money__cell--due' : ''}`}><span>{t('balanceDue')}</span><b>{f.money(e.balance_due)}</b></div>
           </div>
           {e.discount_amount > 0 && (
             <p className="muted small">{t('discountApplied', { n: f.money(e.discount_amount), price: f.money(e.agreed_price) })}{e.discount_reason ? ` — ${e.discount_reason}` : ''}</p>
