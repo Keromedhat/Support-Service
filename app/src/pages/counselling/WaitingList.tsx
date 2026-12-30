@@ -41,7 +41,7 @@ export function WaitingList() {
       <header className="page__head page__head--row page__head--line">
         <div>
           <h1 className="h1">{L('قائمة الانتظار', 'Waiting list')}</h1>
-          <p className="muted">{L('كل مشير وعنده كام مستفيد مستني، ومن إمتى. الترتيب بإيدك: طلّع اللي فوق أو نزّل اللي تحت.',
+          <p className="muted">{L('كل مشير وعنده كام عميل مستني، ومن إمتى. الترتيب بإيدك: طلّع اللي فوق أو نزّل اللي تحت.',
                                        'Each counsellor and how many are waiting for them, since when. You set the order: move a name up or down.')}</p>
         </div>
         <Chip tone="blue">{L('المستنيين', 'Waiting')}: {f.number(total)}</Chip>
@@ -114,9 +114,9 @@ function QueueDrawer({ therapistId, therapistName, beneficiaries, onClose, onCha
       {(error || data?.loadError) && <Notice kind="error">{error || data?.loadError}</Notice>}
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
-      <h3 className="h3">{L('ضيف مستفيد للقائمة', 'Add someone to the list')}</h3>
+      <h3 className="h3">{L('ضيف عميل للقائمة', 'Add someone to the list')}</h3>
       <div className="grid2" style={{ alignItems: 'end' }}>
-        <SearchSelect label={L('المستفيد', 'The beneficiary')} value={pick} onChange={setPick}
+        <SearchSelect label={L('العميل', 'The client')} value={pick} onChange={setPick}
                       placeholder={L('اكتب الاسم أو افتح القايمة', 'Type the name or open the list')}
                       options={beneficiaries.map((b) => ({
                         value: b.beneficiary_id, label: b.full_name,
@@ -132,12 +132,12 @@ function QueueDrawer({ therapistId, therapistName, beneficiaries, onClose, onCha
       </div>
 
       <h3 className="h3" style={{ marginTop: 18 }}>{L('الترتيب', 'The order')}</h3>
-      <p className="muted small">{L('اللي فوق بيتعرض الأول. أول ما تتسجل جلسة للمستفيد مع المشير ده، بيخرج من القائمة لوحده.',
-                                     'The top row goes first. As soon as a session is recorded for that beneficiary with this counsellor, the row leaves the list by itself.')}</p>
+      <p className="muted small">{L('اللي فوق بيتعرض الأول. أول ما تتسجل جلسة للعميل مع المشير ده، بيخرج من القائمة لوحده.',
+                                     'The top row goes first. As soon as a session is recorded for that client with this counsellor, the row leaves the list by itself.')}</p>
       {loading && !data ? <Spinner /> : rows.length === 0 ? <Empty>{L('مفيش حد مستني للمشير ده.', 'Nobody is waiting for this counsellor.')}</Empty> : (
         <table className="table wl-table">
           <thead><tr>
-            <th>#</th><th>{L('المستفيد', 'Beneficiary')}</th><th>{L('من إمتى', 'Since')}</th>
+            <th>#</th><th>{L('العميل', 'Client')}</th><th>{L('من إمتى', 'Since')}</th>
             <th>{L('نوع الجلسة', 'Session')}</th><th />
           </tr></thead>
           <tbody>

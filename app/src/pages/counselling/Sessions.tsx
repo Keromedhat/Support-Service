@@ -71,7 +71,7 @@ export function Sessions() {
 
   const exportCsv = () => downloadCsv(
     `counselling-sessions-${period.from}-${period.to}.csv`,
-    [L('الوقت', 'When'), L('المستفيد', 'Beneficiary'), L('الموبايل', 'Mobile'), L('المشير', 'Counsellor'), L('النوع', 'Type'),
+    [L('الوقت', 'When'), L('العميل', 'Client'), L('الموبايل', 'Mobile'), L('المشير', 'Counsellor'), L('النوع', 'Type'),
      L('الحالة', 'Status'), L('المصدر', 'Source'), L('المطلوب', 'Due'), L('المدفوع', 'Paid'), L('المتبقي', 'Remaining'), L('السبب', 'Reason')],
     filtered.map((s) => [f.dateTime(s.starts_at), s.beneficiary_name, s.beneficiary_phone ?? '', s.therapist_name,
       (ar ? SESSION_TYPE[s.session_type]?.ar : SESSION_TYPE[s.session_type]?.en) ?? s.session_type,
@@ -84,8 +84,8 @@ export function Sessions() {
       <header className="page__head page__head--row page__head--line">
         <div>
           <h1 className="h1">{L('الجلسات والحجوزات', 'Sessions & bookings')}</h1>
-          <p className="muted">{L('كل جلسة في صف واحد: الوقت والمستفيد والمشير والحالة والمبلغ، وكل زرار بيفتح الإجراء بتاعه.',
-                                   'One row per session: time, beneficiary, counsellor, status and money - each button opens its own step.')}</p>
+          <p className="muted">{L('كل جلسة في صف واحد: الوقت والعميل والمشير والحالة والمبلغ، وكل زرار بيفتح الإجراء بتاعه.',
+                                   'One row per session: time, client, counsellor, status and money - each button opens its own step.')}</p>
         </div>
         <button className="btn btn--primary btn--small" onClick={() => setBooking(true)}>
           <Icon d={icons.calendar} size={17} /> {L('حجز جديد', 'New booking')}</button>
@@ -142,7 +142,7 @@ export function Sessions() {
                         {s.status === 'attended' && (
                           <div className="cns-srow__money">
                             <span>{L('المستحق', 'Due')} <b>{f.money(due)}</b></span>
-                            <span>{L('دفع المستفيد', 'Paid')} <b>{f.money(paid)}</b></span>
+                            <span>{L('دفع العميل', 'Paid')} <b>{f.money(paid)}</b></span>
                             <span className={rem <= 0 ? 'rem zero' : 'rem'}>{L('المتبقي', 'Left')} <b>{f.money(rem)}</b></span>
                             {Number(s.funded ?? 0) > 0 && <span>{L('منهم', 'incl.')} {f.money(Number(s.funded))} {L('من التبرعات', 'from donations')}</span>}
                           </div>
@@ -239,7 +239,7 @@ export function Sessions() {
         <div className="card card--flush">
           <div className="card-bar"><PeriodBar period={period} /></div>
           {loading && !data ? <div className="pad"><Spinner /></div> : (data?.sessions ?? []).filter((s) => s.status === 'cancelled_by_therapist').length === 0
-            ? <Empty>{L('محدش اتأثر بإلغاء من مشير في المدة دي', 'No beneficiary was affected by a counsellor cancellation in this period')}</Empty> : (
+            ? <Empty>{L('محدش اتأثر بإلغاء من مشير في المدة دي', 'No client was affected by a counsellor cancellation in this period')}</Empty> : (
             <div className="cns-tlist">
               {data!.sessions.filter((s) => s.status === 'cancelled_by_therapist').map((s) => (
                 <div key={s.booking_id} className="cns-trow">
@@ -365,7 +365,7 @@ function AddWaitingDialog({ onClose, onDone }: { onClose: () => void; onDone: (m
         <div className="drawer__body">
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
           <SearchBox value={q} onChange={setQ} placeholder={L('ابحث بالاسم أو الموبايل', 'Search by name or mobile')} />
-          <label className="field"><span className="field__label">{L('المستفيد', 'Beneficiary')}</span>
+          <label className="field"><span className="field__label">{L('العميل', 'Client')}</span>
             <select className="field__input field__select" value={beneficiary} onChange={(e) => setBeneficiary(e.target.value)}>
               <option value="">{L('اختر', 'Choose')}</option>
               {list.map((b) => <option key={b.beneficiary_id} value={b.beneficiary_id}>{b.full_name}{b.phone ? ` — ${b.phone}` : ''}</option>)}

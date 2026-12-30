@@ -44,7 +44,7 @@ function labels(ar: boolean) {
     value: t('قيمة الجلسات', 'Sessions value'),
     cash: t('محصل كاش', 'Collected cash'),
     transfer: t('محصل تحويل', 'Collected transfer'),
-    unpaid: t('متأخرات على المستفيدين', 'Unpaid by beneficiaries'),
+    unpaid: t('متأخرات على العملاء', 'Unpaid by clients'),
     expenses: t('مصروفات', 'Expenses'),
     donations: t('تبرعات', 'Donations'),
     donationsAllocated: t('تبرعات مخصصة', 'Donations allocated'),

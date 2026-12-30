@@ -86,7 +86,7 @@ export function SessionRecord({ onSaved }: { onSaved: (msg: Msg) => void }) {
     setError('');
     if (!therapist) return setError(L('اختار المشير', 'Choose the counsellor'));
     if (!when) return setError(L('التاريخ والوقت مطلوبين', 'The date and time are required'));
-    if (!who && !newName.trim()) return setError(L('اختار مستفيد أو اكتب اسمه', 'Choose a beneficiary or write the name'));
+    if (!who && !newName.trim()) return setError(L('اختار عميل أو اكتب اسمه', 'Choose a client or write the name'));
     if (outcome === 'attended' && !Number(price)) return setError(L('اكتب سعر الجلسة', 'Write the session price'));
     if (outcome === 'attended' && Number(paid) > Number(price)) return setError(L('المدفوع أكبر من السعر', 'The paid amount is more than the price'));
 
@@ -128,8 +128,8 @@ export function SessionRecord({ onSaved }: { onSaved: (msg: Msg) => void }) {
     <div className="card pad">
       <h3 className="h3">{L('تسجيل جلسة', 'Record a session')}</h3>
       <p className="muted small">
-        {L('الجلسة بتتسجل هنا كجلسة حقيقية، فبتظهر في لوحة المركز والمستفيدين والتقرير، والفلوس بتتسجل على حسابها.',
-           'The session is recorded as a real session, so it shows on the centre dashboard, the beneficiaries and the report, and the money is recorded with it.')}
+        {L('الجلسة بتتسجل هنا كجلسة حقيقية، فبتظهر في لوحة المركز والعملاء والتقرير، والفلوس بتتسجل على حسابها.',
+           'The session is recorded as a real session, so it shows on the centre dashboard, the clients and the report, and the money is recorded with it.')}
       </p>
       {data?.loadError && <Notice kind="error">{data.loadError}</Notice>}
       {loading && !data ? <Spinner /> : therapists.length === 0 ? (
@@ -156,23 +156,23 @@ export function SessionRecord({ onSaved }: { onSaved: (msg: Msg) => void }) {
                    onChange={(e) => setDuration(e.target.value)} dir="ltr" />
           </div>
           <div className="grid2">
-            <SearchSelect label={L('المستفيد', 'Beneficiary')} value={who}
-                          placeholder={L('اكتب اسم المستفيد أو افتح القايمة', 'Type the beneficiary or open the list')}
+            <SearchSelect label={L('العميل', 'Client')} value={who}
+                          placeholder={L('اكتب اسم العميل أو افتح القايمة', 'Type the client or open the list')}
                           onChange={(v) => setWho(v)}
                           options={(data?.beneficiaries ?? []).map((b) => ({
                             value: b.beneficiary_id, label: b.full_name,
                             sub: [b.person_code, b.phone].filter(Boolean).join(' · '),
                           }))}
-                          emptyLabel={L('مستفيد جديد — سيبها فاضية واكتب اسمه تحت', 'A new beneficiary - leave it empty and write the name below')}
-                          createLabel={(q) => L(`مستفيد جديد اسمه «${q}»`, `A new beneficiary called "${q}"`)}
+                          emptyLabel={L('عميل جديد — سيبها فاضية واكتب اسمه تحت', 'A new client - leave it empty and write the name below')}
+                          createLabel={(q) => L(`عميل جديد اسمه «${q}»`, `A new client called "${q}"`)}
                           onCreate={(q) => { setWho(''); setNewName(q); }}
-                          hint={L('لو مش لاقيه، اكتب اسمه وهيتعمل مستفيد جديد بالاسم ده.',
-                                  'When the name is not there, typing it offers a new beneficiary with that name.')} />
+                          hint={L('لو مش لاقيه، اكتب اسمه وهيتعمل عميل جديد بالاسم ده.',
+                                  'When the name is not there, typing it offers a new client with that name.')} />
             <Field label={L('ملاحظات', 'Notes')} value={note} onChange={(e) => setNote(e.target.value)} />
           </div>
           {!who && (
             <div className="grid2">
-              <Field label={L('اسم المستفيد الجديد', 'New beneficiary name')} value={newName} onChange={(e) => setNewName(e.target.value)} />
+              <Field label={L('اسم العميل الجديد', 'New client name')} value={newName} onChange={(e) => setNewName(e.target.value)} />
               <Field label={L('تليفونه', 'Phone')} value={newPhone} onChange={(e) => setNewPhone(e.target.value)} dir="ltr" inputMode="tel" />
             </div>
           )}
@@ -200,9 +200,9 @@ export function SessionRecord({ onSaved }: { onSaved: (msg: Msg) => void }) {
           {(data?.owing ?? []).length > 0 && (
             <>
               <h3 className="h3" style={{ marginTop: 18 }}>{L('جلسات عليها متأخرات', 'Sessions still owing')}</h3>
-              <p className="muted small">{L('لو المستفيد دفع جزء وقت الجلسة، سجّل الباقي من هنا.', 'When only part was paid at the session, take the rest here.')}</p>
+              <p className="muted small">{L('لو العميل دفع جزء وقت الجلسة، سجّل الباقي من هنا.', 'When only part was paid at the session, take the rest here.')}</p>
               <table className="table">
-                <thead><tr><th>{L('التاريخ', 'Date')}</th><th>{L('المستفيد', 'Beneficiary')}</th><th>{L('المشير', 'Counsellor')}</th>
+                <thead><tr><th>{L('التاريخ', 'Date')}</th><th>{L('العميل', 'Client')}</th><th>{L('المشير', 'Counsellor')}</th>
                   <th>{L('السعر', 'Price')}</th><th>{L('المدفوع', 'Paid')}</th><th>{L('الباقي', 'Remaining')}</th><th /></tr></thead>
                 <tbody>
                   {(data!.owing).map((x) => (

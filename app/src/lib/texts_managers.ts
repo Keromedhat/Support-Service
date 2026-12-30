@@ -35,7 +35,7 @@ export const managerTexts = {
   crsQuestionsHint:   { en: 'The form already asks for the name, the mobile and the child details. These are the extra questions about the course itself, and they reach the site when you publish the course page.', ar: 'الاستمارة بتسأل أصلًا عن الاسم والموبايل وبيانات الطفل. دي أسئلة إضافية عن الكورس نفسه، وبتظهر على الموقع لما تنشر صفحة الكورس.' },
   crsQuestionWhy:     { en: 'Why do you want this course, and what do you want out of it?', ar: 'ليه عايز تاخد الكورس ده، وإيه الهدف اللي عايز توصله منه؟' },
   crsQuestionWhere:   { en: 'Where did you hear about this course?', ar: 'عرفت عن الكورس ده منين؟' },
-  crsQuestionNew:     { en: 'Are you a new beneficiary or do you already have a file with us?', ar: 'حضرتك مستفيد جديد ولا عندك ملف عندنا قبل كده؟' },
+  crsQuestionNew:     { en: 'Are you a new client or do you already have a file with us?', ar: 'حضرتك عميل جديد ولا عندك ملف عندنا قبل كده؟' },
   crsQuestionsAdd:    { en: 'Add these three questions to the form', ar: 'ضيف التلات أسئلة دول للاستمارة' },
   crsQuestionsLater:  { en: 'You can change, reorder or remove them later on the course page.', ar: 'تقدر تعدّلها أو ترتبها أو تشيلها بعدين من صفحة الكورس.' },
   crsQuestionsAdded:  { en: 'The three questions were added (draft): press Publish on the course page to show them.', ar: 'التلات أسئلة اتضافوا (مسودة): اضغط نشر في صفحة الكورس عشان يظهروا.' },

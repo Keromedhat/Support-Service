@@ -124,7 +124,7 @@ export function CounsellingReport() {
             <Stat label={L('قيمة الجلسات', 'Sessions value')} value={f.money(data.report.sessions_value)} />
             <Stat label={L('محصل كاش', 'Collected cash')} value={f.money(data.report.collected_cash)} tone="green" />
             <Stat label={L('محصل تحويل', 'Collected transfer')} value={f.money(data.report.collected_transfer)} tone="green" />
-            <Stat label={L('متأخرات على المستفيدين', 'Unpaid by beneficiaries')} value={f.money(data.report.unpaid_total)} tone="red" />
+            <Stat label={L('متأخرات على العملاء', 'Unpaid by clients')} value={f.money(data.report.unpaid_total)} tone="red" />
             <Stat label={L('مصروفات', 'Expenses')} value={f.money(data.report.expenses_total)} tone="red" />
             <Stat label={L('تبرعات', 'Donations')} value={f.money(data.report.donations_received)} />
             <Stat label={L('تبرعات متبقية', 'Donations left')} value={f.money(data.report.donations_remaining_now)} />

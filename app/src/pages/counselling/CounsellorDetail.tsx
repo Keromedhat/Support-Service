@@ -254,8 +254,8 @@ export function CounsellorDetail({ therapistId, onClose, onChanged }:
               <label className="row small" style={{ gap: 6 }}>
                 <input type="checkbox" checked={!!edit?.married_only}
                        onChange={(e) => setEdit({ ...edit!, married_only: e.target.checked })} />
-                {L('المستفيدين المتزوجين فقط', 'Married beneficiaries only')}
-                <span className="muted">{L('(شرط على المستفيد، مش نوع جلسة)', '(a condition on the beneficiary, not a session type)')}</span>
+                {L('العملاء المتزوجين فقط', 'Married clients only')}
+                <span className="muted">{L('(شرط على العميل، مش نوع جلسة)', '(a condition on the client, not a session type)')}</span>
               </label>
               <label className="field"><span className="field__label">{L('ملاحظات', 'Notes')}</span>
                 <textarea className="field__input field__textarea" rows={2} value={edit?.notes ?? ''} onChange={(e) => setEdit({ ...edit!, notes: e.target.value })} /></label>

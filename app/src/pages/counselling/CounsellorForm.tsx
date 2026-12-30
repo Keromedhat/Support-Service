@@ -201,8 +201,8 @@ export function CounsellorForm({ therapist, onClose, onSaved }: { therapist?: Cn
         </div>
         <label className="row small" style={{ gap: 6 }}>
           <input type="checkbox" checked={form.married} onChange={(e) => setForm({ ...form, married: e.target.checked })} />
-          {L('المستفيدين المتزوجين فقط', 'Married beneficiaries only')}
-          <span className="muted">{L('(شرط على المستفيد، مش نوع جلسة)', '(a condition on the beneficiary, not a session type)')}</span>
+          {L('العملاء المتزوجين فقط', 'Married clients only')}
+          <span className="muted">{L('(شرط على العميل، مش نوع جلسة)', '(a condition on the client, not a session type)')}</span>
         </label>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button className="btn btn--primary btn--small" disabled={busy || !form.name.trim() || !form.phone.trim()} onClick={save}>

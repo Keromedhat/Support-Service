@@ -105,7 +105,7 @@ const partPages: Record<Part, { to: string; label: TextKey; icon: string }[]> = 
  * The staff parts, 30 Dec 2026: the same treatment as the manager's menu — a few titled sections
  * instead of one long list. Every screen a staff account may open is still one click away, and the
  * list is not flat any more: a receptionist reads "المتابعة / الكورسات والطلبات / الناس والحجز / الخزنة"
- * instead of six bare links, and the centre reads "المتابعة / المستفيدون والمشيرون / الحسابات والتقارير /
+ * instead of six bare links, and the centre reads "المتابعة / العملاء والمشيرون / الحسابات والتقارير /
  * السجل والأرشيف". A path listed here is a path that exists; anything the code adds to a part later and
  * that is not listed lands under "المزيد" rather than disappearing.
  */
@@ -299,4 +299,3 @@ function SideFrame({ part, groups, items }: { part: Part | null; groups?: { titl
     </div>
   );
 }
-

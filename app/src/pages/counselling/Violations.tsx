@@ -46,7 +46,7 @@ export function Violations() {
                                    'A late cancellation or a no-show records a violation and a one-week ban. Waive it here when there is an excuse.')}</p>
         </div>
         <button className="btn btn--ghost btn--small" onClick={() => downloadCsv('violations.csv',
-          [L('المستفيد', 'Beneficiary'), L('النوع', 'Kind'), L('التاريخ', 'When'), L('الإيقاف لحد', 'Banned until'), L('ملغاة', 'Waived')],
+          [L('العميل', 'Client'), L('النوع', 'Kind'), L('التاريخ', 'When'), L('الإيقاف لحد', 'Banned until'), L('ملغاة', 'Waived')],
           rows.map((v) => [v.beneficiary_name, v.kind, f.dateTime(v.occurred_at), v.ban_until ?? '', v.waived_at ? 'نعم' : 'لا']))}>
           {L('CSV', 'CSV')}</button>
       </header>
@@ -54,7 +54,7 @@ export function Violations() {
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
       <div className="card card--flush">
         <div className="card-bar" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <SearchBox value={q} onChange={setQ} placeholder={L('ابحث باسم المستفيد', 'Search by beneficiary')} />
+          <SearchBox value={q} onChange={setQ} placeholder={L('ابحث باسم العميل', 'Search by client')} />
           <select className="field__input field__select" style={{ maxWidth: 180 }} value={only} onChange={(e) => setOnly(e.target.value as 'active' | 'all')}>
             <option value="active">{L('السارية', 'Active')}</option>
             <option value="all">{L('الكل', 'All')}</option>
@@ -62,7 +62,7 @@ export function Violations() {
         </div>
         {loading && !data ? <div className="pad"><Spinner /></div> : rows.length === 0 ? <Empty>{L('مفيش مخالفات', 'No violations')}</Empty> : (
           <table className="table">
-            <thead><tr><th>{L('المستفيد', 'Beneficiary')}</th><th>{L('النوع', 'Kind')}</th><th>{L('التاريخ', 'When')}</th>
+            <thead><tr><th>{L('العميل', 'Client')}</th><th>{L('النوع', 'Kind')}</th><th>{L('التاريخ', 'When')}</th>
               <th>{L('الإيقاف لحد', 'Banned until')}</th><th>{L('الحالة', 'State')}</th><th /></tr></thead>
             <tbody>
               {rows.map((v) => (
