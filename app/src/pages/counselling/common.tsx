@@ -117,7 +117,7 @@ export function CounsellingTabs() {
   const p = useLocation().pathname;
   const tabs: [string, string, string][] = [
     ['/counselling/applications', 'طلبات الموقع', 'Public requests'],
-    ['/counselling/beneficiaries', 'المستفيدون', 'Beneficiaries'],
+    ['/counselling/beneficiaries', 'العملاء', 'Clients'],
     ['/counselling/counsellors', 'المشيرين', 'Counsellors'],
     ['/counselling/waiting', 'قائمة الانتظار', 'Waiting list'],
     ['/counselling/money', 'حسابات', 'Accounts'],
@@ -482,7 +482,7 @@ export function CancelDialog({ session, onClose, onDone }:
           <label className="field"><span className="field__label">{L('مين اللي بيلغي', 'Who is cancelling')}</span>
             <select className="field__input field__select" value={by} onChange={(e) => setBy(e.target.value as 'admin' | 'beneficiary')}>
               <option value="admin">{L('المركز (بدون مخالفة)', 'The centre (no violation)')}</option>
-              <option value="beneficiary">{L('المستفيد', 'The beneficiary')}</option>
+              <option value="beneficiary">{L('العميل', 'The client')}</option>
             </select></label>
           {by === 'beneficiary' && (
             <Notice kind={late && session.status === 'confirmed' ? 'error' : 'info'}>
@@ -490,7 +490,7 @@ export function CancelDialog({ session, onClose, onDone }:
                 ? L('الجلسة لسه محجوزة مؤقتاً ومش مؤكدة، فالإلغاء مش بيسجل مخالفة.', 'The booking is still held, not confirmed, so cancelling records no violation.')
                 : late
                   ? L(`الميعاد فاضل عليه أقل من ٢٤ ساعة، فهيتسجل مخالفة وإيقاف أسبوع (لحد ${f.date(banDate)}).`,
-                      `The session is less than 24 hours away, so a violation is recorded and the beneficiary is banned for a week (until ${f.date(banDate)}).`)
+                      `The session is less than 24 hours away, so a violation is recorded and the client is banned for a week (until ${f.date(banDate)}).`)
                   : L('الميعاد فاضل عليه أكتر من ٢٤ ساعة، فمفيش مخالفة.', 'More than 24 hours away, so no violation.')}
             </Notice>
           )}
