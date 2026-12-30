@@ -1,6 +1,6 @@
 -- =============================================================================================
 --  INSTALL 3 of 3 — THE MERGE (courses + centre in one database)
---  54 migrations in filename order: one schema, one people table, one cash book, one set of accounts.
+--  64 migrations in filename order: one schema, one people table, one cash book, one set of accounts.
 --
 --  Run it in the Supabase SQL Editor as ONE paste, in this order:
 --      1_centre_baseline.sql  ->  2_centre_admin.sql  ->  3_merge.sql
@@ -11610,6 +11610,1566 @@ grant execute on function api.course_submission_retry(integer, integer) to authe
 grant execute on function api.course_submission_dismiss(integer, text) to authenticated;
 
 commit;
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261229000100_merge_90_counselling_income_item.sql
+-- =====================================================================================
+-- =============================================================================================
+-- merge_90: a plain income item for the counselling department
+--
+-- Until now the counselling side had only two ways to take money in: a session payment (which needs
+-- a booking that was marked Attended) and a donation. A centre also takes money that is neither -
+-- a session paid without a booking, a transfer from an old sheet, a refund coming back. The courses
+-- side already has "نشاط آخر > عام > إيراد آخر" for exactly this; this file gives the counselling
+-- department the same line, and a view that lists the counselling income items for its own screens.
+-- =============================================================================================
+
+begin;
+
+do $$
+declare
+    v_rev integer;
+    v_branch integer;
+    v_group integer;
+begin
+    select id into v_rev from fin.categories where level_no = 0 and cash_flow_type_id = 1;
+    if v_rev is null then raise exception 'The Revenue root category is missing.'; end if;
+
+    select id into v_branch from fin.categories
+     where parent_id = v_rev and level_no = 1 and cash_flow_type_id = 1
+       and category_name = 'إيرادات أخرى' and department_id = 2;
+    if v_branch is null then
+        insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+        values (v_rev, 1, 1, 'إيرادات أخرى', 30, 2) returning id into v_branch;
+    end if;
+
+    select id into v_group from fin.categories
+     where parent_id = v_branch and level_no = 2 and category_name = 'عام';
+    if v_group is null then
+        insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+        values (v_branch, 2, 1, 'عام', 1, 2) returning id into v_group;
+    end if;
+
+    if not exists (select 1 from fin.categories where parent_id = v_group and level_no = 3 and category_name = 'إيراد آخر') then
+        insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+        values (v_group, 3, 1, 'إيراد آخر', 1, 2);
+    end if;
+end $$;
+
+-- The counselling income items its own screens may pick, next to api.cns_expense_categories.
+create or replace view api.cns_income_categories as
+select p.category_id, p.full_path, p.level1_name, p.level2_name, p.level3_name
+from fin.vw_category_paths p
+join fin.categories c on c.id = p.category_id
+where c.department_id = 2 and c.cash_flow_type_id = 1 and p.is_selectable and not p.is_counsellor_row
+  and (select sst.fn_i_can_any(array['Counselling', 'Manager']));
+revoke all on api.cns_income_categories from public, anon;
+grant select on api.cns_income_categories to authenticated;
+
+commit;
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261229000200_merge_91_counselling_expense_items.sql
+-- =====================================================================================
+-- =============================================================================================
+-- merge_91: the counselling expense items, exactly as he listed them
+--
+-- Ten items, one group, in this order:
+--   ضيافة · مصروفات أخرى · إنترنت واتصالات · إيجار · غاز · كهرباء · مياه · أدوات مكتبية · مستلزمات · نظافة
+--
+-- Nothing is deleted. An item that already exists in this branch is moved into the one group (so the
+-- ledger rows that point at it keep their category and their name on old receipts); an item he removed
+-- is switched off, which takes it out of every picker but leaves it readable behind the rows that use it.
+-- The counsellor payouts (مدفوعات المشيرين) and the manager's shared costs are not touched.
+-- Safe to run twice.
+-- =============================================================================================
+
+begin;
+
+do $$
+declare
+    v_exp integer;
+    v_branch integer;
+    v_group integer;
+    v_id integer;
+    item record;
+begin
+    select id into v_exp from fin.categories where level_no = 0 and cash_flow_type_id = 2;
+    if v_exp is null then raise exception 'The Expense root category is missing.'; end if;
+
+    -- the counselling branch of the expense tree
+    select id into v_branch from fin.categories
+     where parent_id = v_exp and level_no = 1 and cash_flow_type_id = 2 and department_id = 2
+       and category_name = 'مصروفات المشورة';
+    if v_branch is null then
+        insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+        values (v_exp, 1, 2, 'مصروفات المشورة', 80, 2) returning id into v_branch;
+    end if;
+    update fin.categories set is_active = true where id = v_branch;
+
+    -- one group holds the ten items; the screens show the items themselves, without this name
+    select id into v_group from fin.categories
+     where parent_id = v_branch and level_no = 2 and category_name = 'بنود المصروف';
+    if v_group is null then
+        insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+        values (v_branch, 2, 2, 'بنود المصروف', 1, 2) returning id into v_group;
+    end if;
+    update fin.categories set is_active = true where id = v_group;
+
+    for item in
+        select * from (values
+            ('ضيافة', 1), ('مصروفات أخرى', 2), ('إنترنت واتصالات', 3), ('إيجار', 4), ('غاز', 5),
+            ('كهرباء', 6), ('مياه', 7), ('أدوات مكتبية', 8), ('مستلزمات', 9), ('نظافة', 10)
+        ) as x(item_name, item_order)
+    loop
+        v_id := null;
+
+        -- an item of this name anywhere inside the counselling branch (in any of its old groups)
+        select c.id into v_id
+          from fin.categories c
+          join fin.categories p on p.id = c.parent_id
+         where c.level_no = 3 and c.cash_flow_type_id = 2 and c.department_id = 2
+           and c.category_name = item.item_name and p.parent_id = v_branch
+         order by c.id
+         limit 1;
+
+        -- "مستلزمات" used to be called "مستلزمات جلسات": the same item, renamed, not a new one
+        if v_id is null and item.item_name = 'مستلزمات' then
+            select c.id into v_id
+              from fin.categories c
+              join fin.categories p on p.id = c.parent_id
+             where c.level_no = 3 and c.cash_flow_type_id = 2 and c.department_id = 2
+               and c.category_name = 'مستلزمات جلسات' and p.parent_id = v_branch
+             order by c.id
+             limit 1;
+        end if;
+
+        if v_id is null then
+            insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+            values (v_group, 3, 2, item.item_name, item.item_order, 2) returning id into v_id;
+        else
+            update fin.categories
+               set parent_id = v_group, category_name = item.item_name, sort_order = item.item_order, is_active = true
+             where id = v_id;
+        end if;
+    end loop;
+
+    -- what he took out of the list: switched off, not deleted (old receipts keep their label)
+    update fin.categories
+       set is_active = false
+     where department_id = 2 and cash_flow_type_id = 2 and level_no = 3
+       and parent_id <> v_group
+       and category_name in ('طباعة وتصوير', 'صيانة', 'مواصلات', 'رسوم بنكية', 'مستلزمات دورات');
+
+    -- and the old grouping itself (خدمات المكان / مستلزمات / تشغيل ونقل) no longer shows
+    update fin.categories
+       set is_active = false
+     where department_id = 2 and cash_flow_type_id = 2 and level_no = 2
+       and parent_id = v_branch and id <> v_group;
+end $$;
+
+commit;
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261229000300_merge_92_counsellor_share_item.sql
+-- =====================================================================================
+-- =============================================================================================
+-- merge_92: "نسبة المشيرين" as a counselling expense item
+--
+-- The settlements screen has left the sidebar, so a counsellor's payout is now recorded as an ordinary
+-- expense on the accounts screen. This adds that one item at the end of the list merge_91 creates, so
+-- he can pay a counsellor from the same place he pays for electricity or cleaning.
+--
+-- Safe to run twice, and safe to run before merge_91 (it creates the branch and the group if they are
+-- not there yet).
+-- =============================================================================================
+
+begin;
+
+do $$
+declare
+    v_exp integer;
+    v_branch integer;
+    v_group integer;
+    v_id integer;
+begin
+    select id into v_exp from fin.categories where level_no = 0 and cash_flow_type_id = 2;
+    if v_exp is null then raise exception 'The Expense root category is missing.'; end if;
+
+    select id into v_branch from fin.categories
+     where parent_id = v_exp and level_no = 1 and cash_flow_type_id = 2 and department_id = 2
+       and category_name = 'مصروفات المشورة';
+    if v_branch is null then
+        insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+        values (v_exp, 1, 2, 'مصروفات المشورة', 80, 2) returning id into v_branch;
+    end if;
+
+    select id into v_group from fin.categories
+     where parent_id = v_branch and level_no = 2 and category_name = 'بنود المصروف';
+    if v_group is null then
+        insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+        values (v_branch, 2, 2, 'بنود المصروف', 1, 2) returning id into v_group;
+    end if;
+    update fin.categories set is_active = true where id in (v_branch, v_group);
+
+    select id into v_id from fin.categories
+     where parent_id = v_group and level_no = 3 and category_name = 'نسبة المشيرين'
+     order by id limit 1;
+    if v_id is null then
+        insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+        values (v_group, 3, 2, 'نسبة المشيرين', 11, 2);
+    else
+        update fin.categories set sort_order = 11, is_active = true where id = v_id;
+    end if;
+end $$;
+
+commit;
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261229000400_merge_93_record_session.sql
+-- =====================================================================================
+begin;
+-- =============================================================================================
+-- merge_93: record a session that already happened (or did not) from the accounts screen
+--
+-- The centre's booking rule refuses a start time in the past, needs the counsellor's weekly
+-- availability, a price for that day and a free room - all of which are right for taking a booking in
+-- advance and all of which are wrong when the receptionist writes up a session that has just ended.
+--
+-- This adds one door that writes a real booking row (so the dashboard, the beneficiaries screens and
+-- the report all see it exactly like any other session) with the outcome already on it:
+--   attended  - status attended, the price frozen on it, and the money taken in the same call
+--   no_show   - status no_show, nothing charged
+--   cancelled - status cancelled, with the reason
+--
+-- It does NOT create a no-show violation: a violation bans the beneficiary for 7 days, and a quick
+-- entry on the money screen should not silently block their next booking.
+-- A beneficiary can be typed in here when none exists yet.
+-- =============================================================================================
+
+create or replace function api.cns_session_record(
+    p_therapist_id      uuid,
+    p_beneficiary_id    uuid,                 -- null: make one from the name below
+    p_session_type      text,                 -- individual | couple
+    p_starts_at         timestamptz,
+    p_duration          integer default 60,
+    p_outcome           text    default 'attended',   -- attended | no_show | cancelled
+    p_price             numeric default null,         -- null: the counsellor's price for that day
+    p_paid              numeric default 0,
+    p_method            text    default 'cash',
+    p_beneficiary_name  text    default null,
+    p_beneficiary_phone text    default null,
+    p_reason            text    default null,
+    p_note              text    default null)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+    v_ben   uuid := p_beneficiary_id;
+    v_price numeric;
+    v_due   numeric;
+    v_room  uuid;
+    v_loc   uuid;
+    v_end   timestamptz;
+    v_id    uuid;
+    v_admin uuid;
+    v_paid  numeric := coalesce(p_paid, 0);
+    v_phone text;
+begin
+    if not sst.fn_i_can('Counselling') then
+        return lkp.fn_fail('not_allowed', 'You do not have access to the Counselling part.');
+    end if;
+    if p_outcome not in ('attended', 'no_show', 'cancelled') then
+        return lkp.fn_fail('outcome_invalid', 'Choose attended, no show or cancelled.');
+    end if;
+    if p_session_type not in ('individual', 'couple') then
+        return lkp.fn_fail('session_type_invalid', 'Choose individual or couple.');
+    end if;
+    if p_starts_at is null then
+        return lkp.fn_fail('date_required', 'The session date is required.');
+    end if;
+    if coalesce(p_duration, 0) < 30 or coalesce(p_duration, 0) > 480 then
+        return lkp.fn_fail('duration_invalid', 'The length must be between 30 and 480 minutes.');
+    end if;
+    if not exists (select 1 from core.therapists t where t.id = p_therapist_id and t.is_active) then
+        return lkp.fn_fail('therapist_not_found', 'Choose an active counsellor.');
+    end if;
+
+    -- the beneficiary: one that exists, or a new one from the name written here
+    if v_ben is null then
+        if nullif(btrim(coalesce(p_beneficiary_name, '')), '') is null then
+            return lkp.fn_fail('beneficiary_required', 'Choose a beneficiary or write a name.');
+        end if;
+        insert into core.beneficiaries (full_name) values (btrim(p_beneficiary_name)) returning id into v_ben;
+        if nullif(btrim(coalesce(p_beneficiary_phone, '')), '') is not null then
+            v_phone := regexp_replace(p_beneficiary_phone, '[^0-9]', '', 'g');
+            if v_phone !~ '^[0-9]{8,15}$' then
+                return lkp.fn_fail('phone_invalid', 'The phone must be 8 to 15 digits.');
+            end if;
+            insert into core.beneficiary_phones (beneficiary_id, phone, owner, is_primary)
+            values (v_ben, v_phone, 'self', true)
+            on conflict do nothing;
+        end if;
+    elsif not exists (select 1 from core.beneficiaries b where b.id = v_ben and b.is_active) then
+        return lkp.fn_fail('beneficiary_not_found', 'That beneficiary is not available.');
+    end if;
+
+    v_end := p_starts_at + make_interval(mins => p_duration);
+
+    -- what the session is priced at: what was typed, or the counsellor's price for that day
+    v_price := coalesce(
+        p_price,
+        core.hourly_price_on(p_therapist_id, p_session_type::core.session_type_t,
+                             (p_starts_at at time zone util.center_tz())::date));
+    v_due := case when p_outcome = 'attended' then round(coalesce(v_price, 0) * p_duration / 60.0, 2) else 0 end;
+
+    if p_outcome = 'attended' and v_due <= 0 then
+        return lkp.fn_fail('price_required', 'Write the session price - this counsellor has no price set for that day.');
+    end if;
+    if v_paid < 0 then
+        return lkp.fn_fail('amount_invalid', 'The paid amount cannot be negative.');
+    end if;
+    if v_paid > v_due then
+        return lkp.fn_fail('exceeds_due', 'The paid amount cannot be more than the session price.')
+               || jsonb_build_object('due', v_due);
+    end if;
+
+    -- a real booking row needs a room, and the centre forbids two sessions in one room at the same time.
+    -- Take a room that is free then; if they are all busy, add one for this entry rather than refuse.
+    select r.id into v_room
+      from core.rooms r
+     where r.is_active
+       and not exists (select 1 from booking.bookings b
+                        where b.room_id = r.id and b.status in ('held', 'confirmed', 'attended')
+                          and tstzrange(b.starts_at, b.ends_at) && tstzrange(p_starts_at, v_end))
+     order by r.name
+     limit 1;
+    if v_room is null then
+        select l.id into v_loc from core.locations l where l.is_active order by l.name limit 1;
+        if v_loc is null then
+            return lkp.fn_fail('no_room', 'There is no location to put the session in. Add a room first.');
+        end if;
+        insert into core.rooms (location_id, name)
+        values (v_loc, 'غرفة ' || to_char(now(), 'HH24MISS'))
+        returning id into v_room;
+    end if;
+
+    v_admin := util.current_admin_id();
+
+    insert into booking.bookings (
+        beneficiary_id, therapist_id, room_id, session_type, starts_at, duration_minutes, status,
+        hourly_price_snapshot, amount_due, attended_marked_by, attended_marked_at,
+        cancelled_at, cancelled_by, cancel_reason, source, created_by)
+    values (
+        v_ben, p_therapist_id, v_room, p_session_type::core.session_type_t, p_starts_at, p_duration,
+        p_outcome::booking.booking_status_t,
+        case when p_outcome = 'attended' then v_price end,
+        case when p_outcome = 'attended' then v_due end,
+        case when p_outcome in ('attended', 'no_show') then v_admin end,
+        case when p_outcome in ('attended', 'no_show') then now() end,
+        case when p_outcome = 'cancelled' then now() end,
+        case when p_outcome = 'cancelled' then 'admin' end,
+        case when p_outcome = 'cancelled'
+             then coalesce(nullif(btrim(coalesce(p_reason, '')), ''), 'ملغاة') end,
+        'dashboard', v_admin)
+    returning id into v_id;
+
+    if v_paid > 0 then
+        perform finance.record_payment(v_id, v_paid, p_method::finance.pay_method_t, null, p_note);
+    end if;
+
+    return lkp.fn_ok(
+        case p_outcome when 'attended' then 'The session and its money are recorded.'
+                       when 'no_show'  then 'The session is recorded as a no-show.'
+                       else 'The session is recorded as cancelled.' end,
+        jsonb_build_object('booking_id', v_id, 'beneficiary_id', v_ben,
+                           'amount_due', v_due, 'paid', v_paid));
+exception when others then
+    return lkp.fn_fail(sqlstate, sqlerrm);
+end $$;
+
+revoke all on function api.cns_session_record(uuid, uuid, text, timestamptz, integer, text, numeric, numeric, text, text, text, text, text) from public, anon;
+grant execute on function api.cns_session_record(uuid, uuid, text, timestamptz, integer, text, numeric, numeric, text, text, text, text, text) to authenticated;
+commit;
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261229000600_merge_95_counselling_after_removals.sql
+-- =====================================================================================
+-- =============================================================================================
+-- merge_95: what the counselling side still needs after the four screens left the menu
+--
+-- Removing الجلسات والحجوزات, المركز, المخالفات and تسويات المشيرين left three holes that only show
+-- up when the centre is actually used. This file closes them, and it repeats merge_94 so that one run
+-- covers everything:
+--
+--   1. A location and rooms. Nothing in the website ever created them - they came from the install
+--      seed - and with the centre's own screen gone there is nothing to point a slot at. Rooms are
+--      added per location, because a session has to sit in one.
+--   2. api.cns_availability_add no longer needs a location: the counsellor's page sends none, and the
+--      column cannot be empty, so adding a working slot - and with it activating a counsellor - failed.
+--   3. The report's "اتسدد للمشيرين" figure. It counted only expenses labelled exactly
+--      'مدفوعات المشيرين', which the removed settlements screen wrote. Payouts are now the نسبة المشيرين
+--      item, so the figure stayed at zero while the money sat in the expenses. It now counts both.
+--   4. The counselling income and payout items, if merge_90 / merge_92 were not run.
+--
+-- Safe to run more than once. It adds no data beyond one location, its rooms, and one category row if
+-- it is missing - all of which the centre needs anyway.
+-- =============================================================================================
+
+begin;
+
+-- ---------------------------------------------------------------------------------------------
+-- 1. a location, and rooms for every location that has none
+-- ---------------------------------------------------------------------------------------------
+do $$
+declare
+    v_loc uuid;
+    r     record;
+begin
+    select id into v_loc from core.locations where is_active order by name limit 1;
+    if v_loc is null then
+        insert into core.locations (name) values ('المركز') returning id into v_loc;
+        raise notice 'A location was added: المركز';
+    end if;
+
+    for r in select l.id, l.name from core.locations l
+              where not exists (select 1 from core.rooms ro where ro.location_id = l.id)
+    loop
+        insert into core.rooms (location_id, name) values (r.id, 'غرفة 1'), (r.id, 'غرفة 2');
+        raise notice 'Two rooms were added to %', r.name;
+    end loop;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 2. api.cns_availability_add - the location is optional
+-- ---------------------------------------------------------------------------------------------
+create or replace function api.cns_availability_add(
+    p_therapist_id uuid,
+    p_location_id  uuid default null,     -- null: the counsellor's own place, else the centre's
+    p_kind         text default 'weekly', -- weekly | exception_open | exception_off
+    p_weekday      integer default null,  -- 0 = Sunday ... 6 = Saturday (weekly only)
+    p_on_date      date    default null,
+    p_start_time   time    default null,
+    p_end_time     time    default null)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+    v_id  uuid;
+    v_loc uuid;
+begin
+    if not sst.fn_i_can('Counselling') then
+        return lkp.fn_fail('not_allowed', 'You do not have access to the Counselling part.');
+    end if;
+    if not exists (select 1 from core.therapists t where t.id = p_therapist_id) then
+        return lkp.fn_fail('not_found', 'Counsellor not found.');
+    end if;
+    if p_kind not in ('weekly', 'exception_open', 'exception_off') then
+        return lkp.fn_fail('kind_invalid', 'Unknown kind of slot.');
+    end if;
+    if p_kind = 'weekly' and (p_weekday is null or p_start_time is null or p_end_time is null) then
+        return lkp.fn_fail('slot_incomplete', 'A weekly slot needs a weekday, a start and an end.');
+    end if;
+    if p_kind <> 'weekly' and p_on_date is null then
+        return lkp.fn_fail('slot_incomplete', 'A one-off slot needs a date.');
+    end if;
+
+    if p_location_id is not null
+       and exists (select 1 from core.locations l where l.id = p_location_id) then
+        v_loc := p_location_id;
+    else
+        select a.location_id into v_loc
+          from core.availability a
+         where a.therapist_id = p_therapist_id and a.is_active
+         order by a.created_at desc
+         limit 1;
+        if v_loc is null then
+            select l.id into v_loc from core.locations l where l.is_active order by l.name limit 1;
+        end if;
+        if v_loc is null then
+            insert into core.locations (name) values ('المركز') returning id into v_loc;
+        end if;
+    end if;
+
+    insert into core.availability (therapist_id, location_id, kind, weekday, on_date, start_time, end_time)
+    values (p_therapist_id, v_loc, p_kind::core.availability_kind_t,
+            case when p_kind = 'weekly' then p_weekday end,
+            case when p_kind <> 'weekly' then p_on_date end,
+            p_start_time, p_end_time)
+    returning id into v_id;
+
+    return lkp.fn_ok('Slot added.', jsonb_build_object('availability_id', v_id, 'location_id', v_loc));
+exception when others then
+    return lkp.fn_fail(sqlstate, sqlerrm);
+end $$;
+
+revoke all on function api.cns_availability_add(uuid, uuid, text, integer, date, time, time) from public, anon;
+grant execute on function api.cns_availability_add(uuid, uuid, text, integer, date, time, time) to authenticated;
+
+-- ---------------------------------------------------------------------------------------------
+-- 3. the report counts a payout on the new item as well as on the old settlements label
+-- ---------------------------------------------------------------------------------------------
+create or replace function finance.counselor_share_summary(p_from date, p_to date)
+returns jsonb language plpgsql stable security invoker as $$
+declare
+  result jsonb;
+begin
+  perform util.require_admin();
+  if p_from is null or p_to is null or p_to < p_from then
+    raise exception 'INVALID_DATE_RANGE';
+  end if;
+  with sessions as (
+      select v.therapist_id, v.therapist_name, v.status,
+        coalesce(v.amount_due, round(core.hourly_price_on(v.therapist_id, v.session_type, v.session_date)*v.duration_minutes/60.0, 2)) as gross,
+        case when v.status = 'attended' then v.counselor_share_amount
+             else round(core.hourly_price_on(v.therapist_id, v.session_type, v.session_date)*v.duration_minutes/60.0*t.share_percent/100, 2) end as share
+      from booking.v_sessions v join core.therapists t on t.id = v.therapist_id
+      where v.session_date between p_from and p_to and v.status in ('confirmed', 'attended')
+  ), per_counselor as (
+      select therapist_id, therapist_name, count(*) filter (where status = 'attended') as attended,
+        coalesce(sum(gross) filter (where status = 'attended'), 0) as gross,
+        coalesce(sum(share) filter (where status = 'attended'), 0) as share,
+        coalesce(sum(gross-share) filter (where status = 'attended'), 0) as center,
+        count(*) filter (where status = 'attended' and share is null) as missing
+      from sessions group by therapist_id, therapist_name
+  )
+    select jsonb_build_object(
+      'accrued_share', coalesce(sum(share) filter (where status = 'attended'), 0),
+      'accrued_center', coalesce(sum(gross-share) filter (where status = 'attended'), 0),
+      'expected_share', coalesce(sum(share), 0),
+      'expected_center', coalesce(sum(gross-share), 0),
+      'missing_attended', count(*) filter (where status = 'attended' and share is null),
+      'missing_expected', count(*) filter (where share is null),
+      -- a payout is either the old settlements label or the نسبة المشيرين item the accounts screen uses now
+      'payout_expenses', coalesce((select sum(amount) from finance.expenses
+        where voided_at is null
+          and (category = 'مدفوعات المشيرين' or category like '%نسبة المشيرين%')
+          and spent_on between p_from and p_to), 0),
+      'counselors', coalesce((select jsonb_agg(to_jsonb(c) order by c.therapist_name) from per_counselor c), '[]'::jsonb)
+  ) into result from sessions;
+  return result;
+end
+$$;
+revoke all on function finance.counselor_share_summary(date, date) from public;
+grant execute on function finance.counselor_share_summary(date, date) to authenticated;
+
+-- ---------------------------------------------------------------------------------------------
+-- 4. the counselling money items, if merge_90 / merge_92 were not run
+-- ---------------------------------------------------------------------------------------------
+do $$
+declare
+    v_rev integer;
+    v_exp integer;
+    v_branch integer;
+    v_group integer;
+    v_id integer;
+begin
+    select id into v_rev from fin.categories where level_no = 0 and cash_flow_type_id = 1;
+    select id into v_exp from fin.categories where level_no = 0 and cash_flow_type_id = 2;
+
+    -- income: إيرادات أخرى > عام > إيراد آخر
+    if v_rev is not null then
+        select id into v_branch from fin.categories
+         where parent_id = v_rev and level_no = 1 and cash_flow_type_id = 1
+           and category_name = 'إيرادات أخرى' and department_id = 2;
+        if v_branch is null then
+            insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+            values (v_rev, 1, 1, 'إيرادات أخرى', 30, 2) returning id into v_branch;
+        end if;
+        select id into v_group from fin.categories
+         where parent_id = v_branch and level_no = 2 and category_name = 'عام';
+        if v_group is null then
+            insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+            values (v_branch, 2, 1, 'عام', 1, 2) returning id into v_group;
+        end if;
+        if not exists (select 1 from fin.categories where parent_id = v_group and level_no = 3 and category_name = 'إيراد آخر') then
+            insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+            values (v_group, 3, 1, 'إيراد آخر', 1, 2);
+        end if;
+    end if;
+
+    -- expense: مصروفات المشورة > بنود المصروف > نسبة المشيرين
+    if v_exp is not null then
+        select id into v_branch from fin.categories
+         where parent_id = v_exp and level_no = 1 and cash_flow_type_id = 2 and department_id = 2
+           and category_name = 'مصروفات المشورة';
+        if v_branch is null then
+            insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+            values (v_exp, 1, 2, 'مصروفات المشورة', 80, 2) returning id into v_branch;
+        end if;
+        select id into v_group from fin.categories
+         where parent_id = v_branch and level_no = 2 and category_name = 'بنود المصروف';
+        if v_group is null then
+            insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+            values (v_branch, 2, 2, 'بنود المصروف', 1, 2) returning id into v_group;
+        end if;
+        select id into v_id from fin.categories
+         where parent_id = v_group and level_no = 3 and category_name = 'نسبة المشيرين' order by id limit 1;
+        if v_id is null then
+            insert into fin.categories (parent_id, level_no, cash_flow_type_id, category_name, sort_order, department_id)
+            values (v_group, 3, 2, 'نسبة المشيرين', 11, 2);
+        end if;
+    end if;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 5. the counselling category views, in case an earlier file did not make them
+-- ---------------------------------------------------------------------------------------------
+create or replace view api.cns_expense_categories as
+select p.category_id, p.full_path, p.level1_name, p.level2_name, p.level3_name
+from fin.vw_category_paths p
+join fin.categories c on c.id = p.category_id
+where c.department_id = 2 and c.cash_flow_type_id = 2 and p.is_selectable and not p.is_counsellor_row
+  and (select sst.fn_i_can_any(array['Counselling', 'Manager']));
+revoke all on api.cns_expense_categories from public, anon;
+grant select on api.cns_expense_categories to authenticated;
+
+create or replace view api.cns_income_categories as
+select p.category_id, p.full_path, p.level1_name, p.level2_name, p.level3_name
+from fin.vw_category_paths p
+join fin.categories c on c.id = p.category_id
+where c.department_id = 2 and c.cash_flow_type_id = 1 and p.is_selectable and not p.is_counsellor_row
+  and (select sst.fn_i_can_any(array['Counselling', 'Manager']));
+revoke all on api.cns_income_categories from public, anon;
+grant select on api.cns_income_categories to authenticated;
+
+notify pgrst, 'reload schema';
+
+do $$
+begin
+    raise notice 'merge_95 COMPLETE - slots save without a location, payouts count in the report, items are in place.';
+end $$;
+
+commit;
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261229000800_merge_97_permanent_delete.sql
+-- =====================================================================================
+-- =============================================================================================
+--  merge_97 — الحذف النهائي: مشير أو مستفيد، بشرط إن مفيش حاجة متعلقة بيه
+--
+--  الأرشفة موجودة (archived_at) وبتشيل السجل من القوايم وتسيبه في الحسابات. الملف ده بيعمل
+--  حاجة تانية: حذف حقيقي للصف — بس **بس** لما السجل ميكونش عليه أي تاريخ:
+--
+--    المشير:   مفيش جلسات (حجوزات)، مفيش دفعات، مفيش تسويات، مفيش صفوف في قائمة الانتظار،
+--              مفيش رسائل واتساب متسجلة. المواعيد والأسعار والتسجيلات الأسبوعية بتتشال معاه
+--              (دي إعدادات مش تاريخ).
+--    المستفيد: مفيش جلسات، مفيش دفعات، مفيش مخالفات، مفيش صفوف في قائمة الانتظار،
+--              مفيش رسائل، ومفيش سجل تاني مدموج فيه. الموبايلات بتتشال معاه.
+--
+--  لو فيه أي حاجة من دي، الدالة بترفض وبتقولك عليه إيه بالظبط وبكام (عدد الجلسات، المبالغ،
+--  التسويات، المخالفات) — وبتقولك تستخدم الأرشفة. الحذف عمره ما بيشيل تاريخ بالعافية.
+--
+--  الفحص جوّه الدالة نفسها، مش في الشاشة: أي حد بينادي الـ API مباشرة بيعدي على نفس الفحص.
+--  الصلاحية: نفس صلاحية الأرشفة (core.record_archive_permissions) + صلاحية جزء الاستشارات.
+--
+--  آمن يتشغّل أكتر من مرة (create or replace).
+-- =============================================================================================
+begin;
+
+-- ---------- 1) اللي متعلق بالمشير ----------
+create or replace function core.cns_counsellor_dependents(p_therapist_id uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'sessions',    (select count(*) from booking.bookings b where b.therapist_id = p_therapist_id),
+    'attended',    (select count(*) from booking.bookings b
+                     where b.therapist_id = p_therapist_id and b.status = 'attended'),
+    'payments',    (select coalesce(sum(p.amount), 0) from finance.payments p
+                      join booking.bookings b on b.id = p.booking_id
+                     where b.therapist_id = p_therapist_id and p.voided_at is null),
+    'settlements', (select count(*) from finance.counselor_settlements s where s.therapist_id = p_therapist_id),
+    'settled',     (select coalesce(sum(e.amount), 0) from finance.counselor_settlements s
+                      join finance.expenses e on e.id = s.expense_id
+                     where s.therapist_id = p_therapist_id),
+    'waiting',     (select count(*) from booking.waiting_list w where w.therapist_id = p_therapist_id),
+    'messages',    (select count(*) from comms.messages_log m where m.therapist_id = p_therapist_id),
+    'checkins',    (select count(*) from booking.weekly_checkins c where c.therapist_id = p_therapist_id),
+    'prices',      (select count(*) from core.therapist_prices pr where pr.therapist_id = p_therapist_id),
+    'slots',       (select count(*) from core.availability a where a.therapist_id = p_therapist_id)
+  );
+$$;
+
+-- ---------- 2) اللي متعلق بالمستفيد ----------
+create or replace function core.cns_beneficiary_dependents(p_beneficiary_id uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'sessions',   (select count(*) from booking.bookings b where b.beneficiary_id = p_beneficiary_id),
+    'attended',   (select count(*) from booking.bookings b
+                    where b.beneficiary_id = p_beneficiary_id and b.status = 'attended'),
+    'payments',   (select coalesce(sum(p.amount), 0) from finance.payments p
+                     join booking.bookings b on b.id = p.booking_id
+                    where b.beneficiary_id = p_beneficiary_id and p.voided_at is null),
+    'outstanding',(select coalesce(sum(greatest(coalesce(b.amount_due, 0)
+                        - coalesce((select sum(p2.amount) from finance.payments p2
+                                     where p2.booking_id = b.id and p2.voided_at is null), 0), 0)), 0)
+                     from booking.bookings b
+                    where b.beneficiary_id = p_beneficiary_id and b.status = 'attended'),
+    'violations', (select count(*) from booking.violations v where v.beneficiary_id = p_beneficiary_id),
+    'waiting',    (select count(*) from booking.waiting_list w where w.beneficiary_id = p_beneficiary_id),
+    'messages',   (select count(*) from comms.messages_log m where m.beneficiary_id = p_beneficiary_id),
+    'merged_into_me', (select count(*) from core.beneficiaries x where x.merged_into = p_beneficiary_id),
+    'phones',     (select count(*) from core.beneficiary_phones ph where ph.beneficiary_id = p_beneficiary_id)
+  );
+$$;
+
+-- ---------- 3) حذف المشير ----------
+create or replace function api.cns_counsellor_delete(p_therapist_id uuid)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_name text;
+  v_dep  jsonb;
+begin
+  if not sst.fn_i_can('Counselling') then
+    return lkp.fn_fail('not_allowed', 'You do not have access to the Counselling part.');
+  end if;
+  -- الحذف النهائي أخطر من الأرشفة، فبياخد نفس صلاحيتها بالظبط
+  if not coalesce((core.my_archive_permissions() ->> 'counselors')::boolean, false) then
+    return lkp.fn_fail('ARCHIVE_PERMISSION_REQUIRED', 'You do not have the archive permission.');
+  end if;
+
+  select t.full_name into v_name from core.therapists t where t.id = p_therapist_id;
+  if v_name is null then
+    return lkp.fn_fail('RECORD_NOT_FOUND', 'Record not found.');
+  end if;
+
+  v_dep := core.cns_counsellor_dependents(p_therapist_id);
+
+  if (v_dep ->> 'sessions')::int    > 0
+     or (v_dep ->> 'payments')::numeric  > 0
+     or (v_dep ->> 'settlements')::int  > 0
+     or (v_dep ->> 'waiting')::int     > 0
+     or (v_dep ->> 'messages')::int    > 0 then
+    return jsonb_build_object(
+      'ok', false,
+      'code', 'HAS_HISTORY',
+      'msg', 'This counsellor has history attached, so the record is kept. Archive it instead.',
+      'full_name', v_name,
+      'dependents', v_dep);
+  end if;
+
+  -- إعدادات بس (مش تاريخ): بتتشال مع الصف
+  delete from core.availability       where therapist_id = p_therapist_id;
+  delete from core.therapist_prices   where therapist_id = p_therapist_id;
+  delete from booking.weekly_checkins where therapist_id = p_therapist_id;
+  delete from core.therapists         where id = p_therapist_id;
+
+  return lkp.fn_ok('Counsellor deleted.', jsonb_build_object('therapist_id', p_therapist_id, 'full_name', v_name));
+exception when others then
+  return lkp.fn_fail(sqlstate, sqlerrm);
+end $$;
+
+-- ---------- 4) حذف المستفيد ----------
+create or replace function api.cns_beneficiary_delete(p_beneficiary_id uuid)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_name text;
+  v_dep  jsonb;
+begin
+  if not sst.fn_i_can('Counselling') then
+    return lkp.fn_fail('not_allowed', 'You do not have access to the Counselling part.');
+  end if;
+  if not coalesce((core.my_archive_permissions() ->> 'beneficiaries')::boolean, false) then
+    return lkp.fn_fail('ARCHIVE_PERMISSION_REQUIRED', 'You do not have the archive permission.');
+  end if;
+
+  select b.full_name into v_name from core.beneficiaries b where b.id = p_beneficiary_id;
+  if v_name is null then
+    return lkp.fn_fail('RECORD_NOT_FOUND', 'Record not found.');
+  end if;
+
+  v_dep := core.cns_beneficiary_dependents(p_beneficiary_id);
+
+  if (v_dep ->> 'sessions')::int       > 0
+     or (v_dep ->> 'payments')::numeric > 0
+     or (v_dep ->> 'violations')::int  > 0
+     or (v_dep ->> 'waiting')::int     > 0
+     or (v_dep ->> 'messages')::int    > 0
+     or (v_dep ->> 'merged_into_me')::int > 0 then
+    return jsonb_build_object(
+      'ok', false,
+      'code', 'HAS_HISTORY',
+      'msg', 'This beneficiary has history attached, so the record is kept. Archive it instead.',
+      'full_name', v_name,
+      'dependents', v_dep);
+  end if;
+
+  delete from core.beneficiary_phones where beneficiary_id = p_beneficiary_id;
+  delete from core.beneficiaries      where id = p_beneficiary_id;
+
+  return lkp.fn_ok('Beneficiary deleted.', jsonb_build_object('beneficiary_id', p_beneficiary_id, 'full_name', v_name));
+exception when others then
+  return lkp.fn_fail(sqlstate, sqlerrm);
+end $$;
+
+-- ---------- 5) الصلاحيات ----------
+revoke all on function core.cns_counsellor_dependents(uuid), core.cns_beneficiary_dependents(uuid)
+  from public, anon, authenticated;
+grant execute on function core.cns_counsellor_dependents(uuid), core.cns_beneficiary_dependents(uuid)
+  to service_role;
+
+revoke all on function api.cns_counsellor_delete(uuid), api.cns_beneficiary_delete(uuid) from public, anon;
+grant execute on function api.cns_counsellor_delete(uuid), api.cns_beneficiary_delete(uuid)
+  to authenticated, service_role;
+
+commit;
+
+-- =============================================================================================
+--  بعد التشغيل، جرب بنفسك في SQL Editor (غيّر المعرف):
+--
+--    select core.cns_counsellor_dependents('<therapist uuid>');
+--    select api.cns_counsellor_delete('<therapist uuid>');      -- بيرجع ok=false لو عليه تاريخ
+--
+--  ملاحظة: صف الشخص في prg.persons مابيتشالش — الشخص ممكن يكون ليه دور تاني في المركز.
+--  الحذف بيشيل ملف المشير/المستفيد نفسه بس.
+-- =============================================================================================
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261229001500_merge_104_waiting_list.sql
+-- =====================================================================================
+-- =============================================================================================
+--  merge_104 — قائمة انتظار المشيرين: لوحة للأدمن، ترتيب بإيده، وخروج تلقائي عند أول جلسة
+--
+--  الجدول موجود أصلًا: booking.waiting_list (مستفيد + مشير + نوع جلسة + الحالة + تاريخ الانضمام).
+--  الملف ده **مابيعملش جدول تاني** — بيوسّعه ويبني عليه:
+--
+--    1) عمود ترتيب (queue_position) — عشان تقدر تطلّع واحد فوق أو تنزّله تحت.
+--    2) خروج تلقائي: أول ما تتسجل جلسة للمستفيد مع المشير ده، صفوفه في قائمته بتتحول «booked»
+--       وبتختفي من اللوحة — من أي شاشة اتسجلت منها الجلسة.
+--    3) ثلاث دوال للأدمن: اللوحة (كل مشير وعنده كام واقفين ومن إمتى)، قائمة مشير واحد بالترتيب،
+--       وتحريك صف لفوق أو تحت.
+--
+--  الصلاحية: نفس باقي شاشات المركز (sst.fn_i_can('Counselling')). المشير نفسه مالوش حساب في
+--  التطبيق، فمفيش طريق يشوف بيه القائمة.
+--
+--  آمن يتشغّل أكتر من مرة.
+-- =============================================================================================
+begin;
+
+-- ---------------------------------------------------------------------------------------------
+-- 1) عمود الترتيب
+-- ---------------------------------------------------------------------------------------------
+alter table booking.waiting_list add column if not exists queue_position integer;
+create index if not exists waiting_queue_idx
+    on booking.waiting_list (therapist_id, status, queue_position, created_at);
+
+-- ---------------------------------------------------------------------------------------------
+-- 2) الخروج التلقائي عند تسجيل جلسة
+--    أي حجز جديد للمستفيد مع نفس المشير (حضر، لم يحضر، أو ملغي) يعني إنه خرج من قائمة الانتظار.
+-- ---------------------------------------------------------------------------------------------
+create or replace function booking.clear_waiting_on_booking() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+    update booking.waiting_list
+       set status = 'booked'
+     where beneficiary_id = new.beneficiary_id
+       and therapist_id   = new.therapist_id
+       and status in ('waiting', 'offered');
+    return null;
+end $$;
+
+drop trigger if exists trg_clear_waiting_on_booking on booking.bookings;
+create trigger trg_clear_waiting_on_booking after insert on booking.bookings
+    for each row execute function booking.clear_waiting_on_booking();
+
+-- ---------------------------------------------------------------------------------------------
+-- 3) اللوحة: المشيرين اللي عندهم ناس واقفين، وكام، ومن إمتى
+-- ---------------------------------------------------------------------------------------------
+create or replace function api.cns_waiting_board()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+    if not sst.fn_i_can('Counselling') then
+        return lkp.fn_fail('not_allowed', 'You do not have access to the Counselling part.');
+    end if;
+    return lkp.fn_ok('Waiting board.', jsonb_build_object('rows', coalesce((
+        select jsonb_agg(to_jsonb(x) order by x.waiting_count desc, x.since)
+          from (select t.id as therapist_id, t.full_name, t.photo_path,
+                       count(w.id) as waiting_count,
+                       min(w.created_at) as since,
+                       max(w.created_at) as latest
+                  from core.therapists t
+                  join booking.waiting_list w
+                    on w.therapist_id = t.id and w.status in ('waiting', 'offered')
+                 group by t.id, t.full_name, t.photo_path) x
+    ), '[]'::jsonb)));
+exception when others then
+    return lkp.fn_fail(sqlstate, sqlerrm);
+end $$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 4) قائمة مشير واحد، بالترتيب: اللي فوق الأول، وبعدين الأقدم انضمامًا
+-- ---------------------------------------------------------------------------------------------
+create or replace function api.cns_waiting_queue(p_therapist_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+    if not sst.fn_i_can('Counselling') then
+        return lkp.fn_fail('not_allowed', 'You do not have access to the Counselling part.');
+    end if;
+    return lkp.fn_ok('Waiting queue.', jsonb_build_object(
+      'therapist_id', p_therapist_id,
+      'therapist_name', (select t.full_name from core.therapists t where t.id = p_therapist_id),
+      'rows', coalesce((
+        select jsonb_agg(to_jsonb(x) order by x.position)
+          from (select w.id as waiting_id,
+                       w.beneficiary_id,
+                       be.full_name as beneficiary_name,
+                       p.person_code,
+                       (select ph.phone from core.beneficiary_phones ph
+                         where ph.beneficiary_id = be.id
+                         order by ph.is_primary desc, ph.created_at limit 1) as phone,
+                       w.session_type, w.kind, w.status, w.created_at,
+                       row_number() over (order by coalesce(w.queue_position, 2147483647), w.created_at, w.id) as position
+                  from booking.waiting_list w
+                  join core.beneficiaries be on be.id = w.beneficiary_id
+                  left join prg.persons p on p.id = be.person_id
+                 where w.therapist_id = p_therapist_id and w.status in ('waiting', 'offered')) x
+      ), '[]'::jsonb)));
+exception when others then
+    return lkp.fn_fail(sqlstate, sqlerrm);
+end $$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 5) تحريك صف لفوق أو تحت: بيترقّم الكل من جديد بالترتيب الحالي، وبعدين بيتبدّل مع اللي جنبه
+-- ---------------------------------------------------------------------------------------------
+create or replace function api.cns_waiting_move(p_waiting_id uuid, p_direction integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+    v_therapist uuid;
+    v_ids   uuid[];
+    v_i     int;
+    v_j     int;
+    v_tmp   uuid;
+    v_n     int;
+    k       int;
+begin
+    if not sst.fn_i_can('Counselling') then
+        return lkp.fn_fail('not_allowed', 'You do not have access to the Counselling part.');
+    end if;
+
+    select w.therapist_id into v_therapist from booking.waiting_list w where w.id = p_waiting_id;
+    if v_therapist is null then
+        return lkp.fn_fail('not_found', 'Waiting row not found.');
+    end if;
+
+    select array_agg(w.id order by coalesce(w.queue_position, 2147483647), w.created_at, w.id)
+      into v_ids
+      from booking.waiting_list w
+     where w.therapist_id = v_therapist and w.status in ('waiting', 'offered');
+
+    v_n := coalesce(array_length(v_ids, 1), 0);
+    v_i := array_position(v_ids, p_waiting_id);
+    if v_i is null then
+        return lkp.fn_fail('not_found', 'This row is not on the list any more.');
+    end if;
+
+    v_j := v_i + case when p_direction < 0 then -1 else 1 end;
+    if v_j between 1 and v_n then
+        v_tmp := v_ids[v_i];
+        v_ids[v_i] := v_ids[v_j];
+        v_ids[v_j] := v_tmp;
+    end if;
+
+    for k in 1 .. v_n loop
+        update booking.waiting_list set queue_position = k where id = v_ids[k];
+    end loop;
+
+    return lkp.fn_ok(case when v_j between 1 and v_n then 'Moved.' else 'It is already at the end.' end,
+                     jsonb_build_object('position', case when v_j between 1 and v_n then v_j else v_i end));
+exception when others then
+    return lkp.fn_fail(sqlstate, sqlerrm);
+end $$;
+
+-- ---------------------------------------------------------------------------------------------
+-- 6) الصلاحيات
+-- ---------------------------------------------------------------------------------------------
+revoke all on function api.cns_waiting_board(), api.cns_waiting_queue(uuid), api.cns_waiting_move(uuid, integer)
+  from public, anon;
+grant execute on function api.cns_waiting_board(), api.cns_waiting_queue(uuid), api.cns_waiting_move(uuid, integer)
+  to authenticated, service_role;
+
+commit;
+
+-- =============================================================================================
+--  ملاحظات:
+--  • الإضافة للقائمة والقشط منها موجودين أصلًا: api.cns_waiting_add و api.cns_waiting_remove
+--    (الشاشة بتستخدمهم زي ما هما).
+--  • مستفيد واحد يقدر يكون واقف عند أكتر من مشير: الفهرس الفريد في الجدول (مستفيد + مشير + نوع)
+--    بيسمح بكده، وده الصح — كل مشير له طابوره. أول جلسة مع مشير بتشيله من طابور المشير ده بس.
+--  • «مستفيد جديد» هنا معناه: مفيش جلسة محضورة مع المشير ده. عمود kind بيتحدد لوحده في
+--    booking.join_waiting_list: 'returning' لو ليه جلسة حضرت قبل كده في المركز، وإلا 'new'.
+-- =============================================================================================
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261230000100_merge_110_public_apply_identity.sql
+-- =====================================================================================
+begin;
+-- =====================================================================================================
+-- MERGE 110 | THE PUBLIC COURSE FORM TAKES A TWO-PART NAME AND A MOBILE; THE CLIENT ID IS OPTIONAL
+--
+-- The owner's words (30 Dec 2026): "لما حد عايز يحجز كورس معين وهو قديم ميحجزش ب id بتاعو، يحجز باسمه
+-- ثنائي ونزود رقم تليفون و id اختياري".
+--
+-- So the application sheet no longer opens with "first time / already registered", and a returning
+-- client no longer has to find a Client ID: everybody writes a two-part name (first name + family name)
+-- and a mobile number, and the Client ID is an optional extra that only has to agree with the mobile.
+--
+-- What this migration changes, and nothing else:
+--   1. prg.fn_name_ok: two names are enough (first name + family name), everywhere. His rule for a
+--      beneficiary's name is "two names, not one" - the three-name rule was the build's own. The staff
+--      rules already carried the words "at least 2 names" while enforcing three; now the words are true.
+--      The refusal codes keep their old names (name_ar_three_parts, ...) so every screen's message map
+--      keeps working; only the words in them change.
+--   2. prg.ensure_person: the site's own way to a person - found by mobile, or created with the name
+--      alone (no birth date, no gender needed). Staff entry still goes through prg.create_person and keeps its
+--      access, birth-date, gender, mobile, and other checks; it shares this two-part name floor.
+--   3. stg.receive_course_application: the birth date and the gender become optional; the names are
+--      stored in both languages whether or not a Client ID was given.
+--   4. stg.process_form_submission: the applicant is found/created by prg.ensure_person, so a person
+--      with no birth date is accepted. Nothing else in the flow changes: the answer is saved in
+--      stg.form_submissions first, the person and the enrollment ("Applied") are made after it.
+--
+-- Not touched: the mobile dedupe (one adult per mobile), the merged_into path of a beneficiary, the
+-- seats and the round rules, the money, and the staff forms.
+--
+-- Safe to run more than once.
+-- =====================================================================================================
+
+-- ---------- 1. two names are enough ----------
+CREATE OR REPLACE FUNCTION prg.fn_name_ok(p_name text) RETURNS boolean
+LANGUAGE sql IMMUTABLE SET search_path = '' AS $$
+    SELECT coalesce(btrim(p_name), '') <> ''
+       AND array_length(regexp_split_to_array(btrim(p_name), '\s+'), 1) >= 2
+$$;
+
+-- the same rule, with its own words for the public site
+CREATE OR REPLACE FUNCTION prg.fn_names_check(p_ar text, p_en text, p_prefix text DEFAULT '') RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path = '' AS $$
+DECLARE who text := CASE WHEN p_prefix = 'child_' THEN 'the child''s ' ELSE 'the ' END;
+BEGIN
+    IF nullif(btrim(p_ar), '') IS NULL THEN RETURN lkp.fn_fail(p_prefix || 'name_ar_required', 'Please write ' || who || 'name in Arabic.'); END IF;
+    IF nullif(btrim(p_en), '') IS NULL THEN RETURN lkp.fn_fail(p_prefix || 'name_en_required', 'Please write ' || who || 'name in English.'); END IF;
+    IF btrim(p_ar) !~ (U&'^[\0600-\06FF' || ' .''-]+$') THEN
+        RETURN lkp.fn_fail(p_prefix || 'name_ar_not_arabic', 'Write ' || who || 'Arabic name in Arabic letters.');
+    END IF;
+    IF btrim(p_en) !~ '^[A-Za-z .''-]+$' THEN
+        RETURN lkp.fn_fail(p_prefix || 'name_en_not_english', 'Write ' || who || 'English name in English letters.');
+    END IF;
+    IF NOT prg.fn_name_ok(p_ar) THEN RETURN lkp.fn_fail(p_prefix || 'name_ar_three_parts', 'Write ' || who || 'first name and the family name.'); END IF;
+    IF NOT prg.fn_name_ok(p_en) THEN RETURN lkp.fn_fail(p_prefix || 'name_en_three_parts', 'Write ' || who || 'first name and the family name.'); END IF;
+    IF length(p_ar) > 150 OR length(p_en) > 150 THEN RETURN lkp.fn_fail('too_long', 'The name is too long.'); END IF;
+    RETURN NULL;
+END $$;
+
+-- (prg.create_person and prg.update_person already carry the words "at least 2 names (first name and
+--  family name)" while they were enforcing three: this change makes the words true.)
+
+-- ---------- 2. the site's own door to a person: found by mobile, or made with the name alone ----------
+CREATE OR REPLACE FUNCTION prg.ensure_person(
+    p_name_ar    text,
+    p_name_en    text,
+    p_mobile     text,
+    p_birth_date date    DEFAULT NULL,
+    p_gender     text    DEFAULT NULL,
+    p_email      text    DEFAULT NULL,
+    p_address    text    DEFAULT NULL,
+    p_by         integer DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SET search_path = '' AS $$
+DECLARE v_mob text; v_id integer; v_code text; v_ar text; v_en text;
+BEGIN
+    v_ar  := prg.fn_clean_name(p_name_ar);
+    v_en  := prg.fn_clean_name(p_name_en);
+    v_mob := prg.fn_normalize_mobile(p_mobile);
+    IF v_mob IS NULL THEN RETURN lkp.fn_fail('mobile_invalid', 'Please write a correct mobile number.'); END IF;
+    IF v_ar IS NULL AND v_en IS NULL THEN RETURN lkp.fn_fail('name_required', 'Please write your name.'); END IF;
+    IF p_birth_date IS NOT NULL AND p_birth_date > lkp.fn_today() THEN
+        RETURN lkp.fn_fail('birth_date_invalid', 'The birth date cannot be in the future.');
+    END IF;
+
+    -- one adult per mobile number: a returning client is found, never created a second time
+    SELECT id, person_code INTO v_id, v_code FROM prg.persons WHERE mobile_e164 = v_mob AND NOT is_dependent LIMIT 1;
+    IF v_id IS NOT NULL THEN
+        RETURN lkp.fn_ok('Person already exists (matched by mobile number).',
+                         jsonb_build_object('person_id', v_id, 'person_code', v_code, 'is_new', false));
+    END IF;
+
+    BEGIN
+        v_code := 'P-' || lpad(lkp.fn_next_number('PERSON')::text, 6, '0');
+        INSERT INTO prg.persons (person_code, full_name, name_ar, name_en, is_dependent, mobile_e164, email,
+                                 birth_date, gender, address, created_by_id)
+        VALUES (v_code, coalesce(v_en, v_ar), v_ar, v_en, false, v_mob, nullif(btrim(p_email), ''),
+                p_birth_date, prg.fn_gender(p_gender), nullif(btrim(p_address), ''), p_by)
+        RETURNING id INTO v_id;
+        INSERT INTO prg.person_roles (person_id, role_id, created_by_id)
+        SELECT v_id, id, p_by FROM lkp.person_roles WHERE role_name = 'Member';
+    EXCEPTION WHEN unique_violation THEN
+        -- two applicants saved the same mobile at the same moment: return the first one
+        SELECT id, person_code INTO v_id, v_code FROM prg.persons WHERE mobile_e164 = v_mob AND NOT is_dependent LIMIT 1;
+        IF v_id IS NULL THEN RETURN lkp.fn_fail_from_error(SQLSTATE, SQLERRM); END IF;
+        RETURN lkp.fn_ok('Person already exists (matched by mobile number).',
+                         jsonb_build_object('person_id', v_id, 'person_code', v_code, 'is_new', false));
+    END;
+    RETURN lkp.fn_ok('Person created.', jsonb_build_object('person_id', v_id, 'person_code', v_code, 'is_new', true));
+END $$;
+
+REVOKE ALL ON FUNCTION prg.ensure_person(text, text, text, date, text, text, text, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION prg.ensure_person(text, text, text, date, text, text, text, integer) TO authenticated;
+
+-- ---------- 3. receiving one application: name + mobile, and the Client ID only when it is given ----------
+CREATE OR REPLACE FUNCTION stg.receive_course_application(
+    p_response_id              text,
+    p_round_id                 integer,
+    p_client_code              text    DEFAULT NULL,   -- OPTIONAL: the client's own ID, when he knows it
+    p_applicant_name           text    DEFAULT NULL,   -- the ENGLISH name
+    p_applicant_mobile         text    DEFAULT NULL,
+    p_applicant_email          text    DEFAULT NULL,
+    p_applicant_birth_date     date    DEFAULT NULL,   -- optional
+    p_applicant_gender         text    DEFAULT NULL,   -- optional
+    p_applicant_address        text    DEFAULT NULL,
+    p_participant_is_dependent boolean DEFAULT false,
+    p_participant_name         text    DEFAULT NULL,   -- the child's ENGLISH name
+    p_participant_birth_date   date    DEFAULT NULL,
+    p_participant_gender       text    DEFAULT NULL,
+    p_answers                  jsonb   DEFAULT NULL,
+    p_applicant_name_ar        text    DEFAULT NULL,   -- the ARABIC name
+    p_participant_name_ar      text    DEFAULT NULL)   -- the child's ARABIC name
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SET search_path = '' AS $$
+DECLARE v_id integer; v_mob text; v_content integer; v_chk jsonb; p record; s record; v_label text;
+BEGIN
+    p_response_id := nullif(btrim(p_response_id), '');
+    p_client_code := upper(nullif(btrim(p_client_code), ''));
+    p_participant_is_dependent := coalesce(p_participant_is_dependent, false);
+    IF p_response_id IS NULL OR length(p_response_id) > 100 THEN RETURN lkp.fn_fail('response_id_required', 'Please reload the page and try again.'); END IF;
+
+    -- the same answer sent twice: give the same reply again
+    SELECT * INTO s FROM stg.form_submissions WHERE form_id = 'site' AND response_id = p_response_id;
+    IF s.id IS NOT NULL THEN
+        RETURN lkp.fn_ok('Thank you, we received your request.', jsonb_build_object('submission_id', s.id,
+               'client_code', CASE WHEN s.applicant_is_new THEN (SELECT person_code FROM prg.persons WHERE id = s.applicant_person_id) END));
+    END IF;
+
+    v_content := stg.fn_site_round_open(p_round_id);
+    IF v_content IS NULL THEN RETURN lkp.fn_fail('round_closed', 'This course is not open for requests any more.'); END IF;
+    v_mob := prg.fn_normalize_mobile(p_applicant_mobile);
+    IF v_mob IS NULL THEN RETURN lkp.fn_fail('mobile_invalid', 'Please write a correct mobile number.'); END IF;
+
+    IF p_client_code IS NOT NULL THEN
+        -- the Client ID was given: it and the mobile must belong to the same person (no hint which one is wrong)
+        SELECT id, full_name, name_ar, name_en, mobile_e164 INTO p FROM prg.persons
+        WHERE person_code = p_client_code AND NOT is_dependent AND is_active;
+        IF p.id IS NULL OR p.mobile_e164 IS DISTINCT FROM v_mob THEN
+            RETURN lkp.fn_fail('client_not_found', 'The Client ID and the mobile number do not match our records.');
+        END IF;
+        p_applicant_name    := p.full_name;
+        p_applicant_name_ar := coalesce(p.name_ar, p.full_name);
+        IF p.name_en IS NOT NULL THEN p_applicant_name := p.name_en; END IF;
+    ELSE
+        p_applicant_name    := prg.fn_clean_name(p_applicant_name);
+        p_applicant_name_ar := prg.fn_clean_name(p_applicant_name_ar);
+        v_chk := prg.fn_names_check(p_applicant_name_ar, p_applicant_name);
+        IF v_chk IS NOT NULL THEN RETURN v_chk; END IF;
+        IF p_applicant_email IS NOT NULL AND btrim(p_applicant_email) <> '' AND btrim(p_applicant_email) !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN
+            RETURN lkp.fn_fail('email_invalid', 'The e-mail address is not valid.');
+        END IF;
+        IF p_applicant_birth_date IS NOT NULL AND p_applicant_birth_date > lkp.fn_today() THEN
+            RETURN lkp.fn_fail('birth_date_invalid', 'The birth date cannot be in the future.');
+        END IF;
+        IF length(coalesce(p_applicant_address, '')) > 300 OR length(coalesce(p_applicant_email, '')) > 150 THEN
+            RETURN lkp.fn_fail('too_long', 'Some answers are too long.');
+        END IF;
+    END IF;
+    IF p_participant_is_dependent THEN
+        p_participant_name    := prg.fn_clean_name(p_participant_name);
+        p_participant_name_ar := prg.fn_clean_name(p_participant_name_ar);
+        v_chk := prg.fn_names_check(p_participant_name_ar, p_participant_name, 'child_');
+        IF v_chk IS NOT NULL THEN RETURN v_chk; END IF;
+        IF p_participant_birth_date IS NULL OR prg.fn_gender(p_participant_gender) IS NULL THEN
+            RETURN lkp.fn_fail('child_details_required', 'Please write the child''s birth date and gender.');
+        END IF;
+        IF p_participant_birth_date > lkp.fn_today() THEN RETURN lkp.fn_fail('birth_date_invalid', 'The birth date cannot be in the future.'); END IF;
+    END IF;
+
+    v_chk := stg.fn_check_answers(v_content, p_answers);
+    IF NOT (v_chk ->> 'ok')::boolean THEN RETURN v_chk; END IF;
+
+    -- flood protection (same settings as the old form)
+    IF (SELECT count(*) FROM stg.form_submissions WHERE received_at > lkp.fn_now() - interval '1 hour')
+       >= lkp.fn_setting_int('FormMaxPerHour', 300) THEN
+        RETURN lkp.fn_fail('busy', 'We receive many requests right now. Please try again later.');
+    END IF;
+    IF (SELECT count(*) FROM stg.form_submissions
+        WHERE received_at > lkp.fn_now() - interval '1 hour' AND prg.fn_normalize_mobile(applicant_mobile) = v_mob)
+       >= lkp.fn_setting_int('FormMaxPerMobilePerHour', 3) THEN
+        RETURN lkp.fn_fail('too_many', 'You already sent several requests. We will contact you soon.');
+    END IF;
+
+    SELECT coalesce(r.form_choice_label, c.content_name || ' - ' || r.round_number) INTO v_label
+    FROM prg.rounds r JOIN prg.content c ON c.id = r.content_id WHERE r.id = p_round_id;
+
+    -- save FIRST, then process (a processing failure never loses the answer)
+    INSERT INTO stg.form_submissions (form_id, response_id, service_choice, round_id, submitted_at, client_code, answers,
+                                      applicant_name, applicant_name_ar, applicant_name_en, applicant_mobile, applicant_email,
+                                      applicant_birth_date, applicant_gender, applicant_address,
+                                      participant_is_dependent, participant_name, participant_name_ar, participant_name_en,
+                                      participant_birth_date, participant_gender)
+    VALUES ('site', p_response_id, v_label, p_round_id, lkp.fn_now(), p_client_code, v_chk -> 'answers',
+            p_applicant_name, p_applicant_name_ar, p_applicant_name,
+            btrim(p_applicant_mobile),
+            nullif(btrim(p_applicant_email), ''),
+            p_applicant_birth_date,
+            nullif(btrim(p_applicant_gender), ''),
+            nullif(btrim(p_applicant_address), ''),
+            p_participant_is_dependent,
+            CASE WHEN p_participant_is_dependent THEN p_participant_name END,
+            CASE WHEN p_participant_is_dependent THEN p_participant_name_ar END,
+            CASE WHEN p_participant_is_dependent THEN p_participant_name END,
+            CASE WHEN p_participant_is_dependent THEN p_participant_birth_date END,
+            CASE WHEN p_participant_is_dependent THEN nullif(btrim(p_participant_gender), '') END)
+    ON CONFLICT (form_id, response_id) DO NOTHING
+    RETURNING id INTO v_id;
+    IF v_id IS NULL THEN
+        SELECT id INTO v_id FROM stg.form_submissions WHERE form_id = 'site' AND response_id = p_response_id;
+        RETURN lkp.fn_ok('Thank you, we received your request.', jsonb_build_object('submission_id', v_id));
+    END IF;
+
+    PERFORM stg.process_form_submission(v_id);
+    SELECT * INTO s FROM stg.form_submissions WHERE id = v_id;
+    -- the Client ID is given ONLY to a person created now (an existing mobile never reveals anyone's ID)
+    RETURN lkp.fn_ok('Thank you, we received your request.', jsonb_build_object(
+        'submission_id', v_id,
+        'client_code', CASE WHEN s.applicant_is_new THEN (SELECT person_code FROM prg.persons WHERE id = s.applicant_person_id) END,
+        'known_client', p_client_code IS NULL AND s.applicant_is_new IS FALSE AND s.processing_status = 'Processed'));
+END $$;
+
+-- ---------- 4. processing: the applicant is found by mobile, or made with the name alone ----------
+CREATE OR REPLACE FUNCTION stg.process_form_submission(p_submission_id integer) RETURNS jsonb
+LANGUAGE plpgsql VOLATILE SET search_path = '' AS $$
+DECLARE
+    f record; v_sys integer := (SELECT id FROM sst.support_team WHERE user_code = 'SYSTEM');
+    v_round integer; v_applicant integer; v_participant integer; r jsonb; v_enr integer; v_msg text; v_already boolean := false;
+    v_is_new boolean := false; v_content integer;
+BEGIN
+    SELECT * INTO f FROM stg.form_submissions WHERE id = p_submission_id FOR UPDATE;
+    IF f.id IS NULL THEN RETURN lkp.fn_fail('submission_not_found', 'Submission not found.'); END IF;
+    IF f.processing_status = 'Processed' THEN
+        RETURN lkp.fn_ok('Already processed.', jsonb_build_object('enrollment_id', f.enrollment_id));
+    END IF;
+    IF f.processing_status = 'Dismissed' THEN RETURN lkp.fn_fail('dismissed', 'This request was dismissed by staff.'); END IF;
+
+    BEGIN
+        v_round := f.round_id;
+        IF v_round IS NULL THEN
+            SELECT id INTO v_round FROM prg.rounds
+            WHERE form_choice_label = btrim(f.service_choice) AND is_active AND round_status_id IN (1, 2, 3);
+        END IF;
+        IF v_round IS NULL OR NOT EXISTS (SELECT 1 FROM prg.rounds WHERE id = v_round AND is_active AND round_status_id IN (1, 2, 3)) THEN
+            RAISE EXCEPTION USING ERRCODE = 'P0001',
+                  MESSAGE = 'The chosen round "' || coalesce(f.service_choice, '(empty)') || '" is not open any more. Choose the right round, then retry.';
+        END IF;
+        IF EXISTS (SELECT 1 FROM prg.vw_round_summary WHERE round_id = v_round AND seats_left IS NOT NULL AND seats_left <= 0) THEN
+            RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'The round is full. Call the client, then choose another round or dismiss.';
+        END IF;
+
+        -- 1) the person who filled the form: by Client ID when one was given, else by mobile, else made now
+        IF f.client_code IS NOT NULL THEN
+            SELECT id INTO v_applicant FROM prg.persons WHERE person_code = f.client_code AND NOT is_dependent;
+            IF v_applicant IS NULL THEN RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Client ID ' || f.client_code || ' not found.'; END IF;
+        ELSE
+            r := prg.ensure_person(f.applicant_name_ar, f.applicant_name_en, f.applicant_mobile,
+                                   f.applicant_birth_date, f.applicant_gender, f.applicant_email, f.applicant_address, v_sys);
+            IF NOT (r ->> 'ok')::boolean THEN RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = r ->> 'msg'; END IF;
+            v_applicant := (r ->> 'person_id')::integer;
+            v_is_new := coalesce((r ->> 'is_new')::boolean, false);
+        END IF;
+        v_participant := v_applicant;
+
+        -- 2) the participant, when it is a child / baby
+        IF f.participant_is_dependent THEN
+            r := prg.create_person(f.participant_name, NULL, true, v_applicant, NULL, NULL, f.participant_birth_date, f.participant_gender, NULL,
+                                   p_name_ar => f.participant_name_ar, p_name_en => f.participant_name_en, p_by => v_sys);
+            IF NOT (r ->> 'ok')::boolean THEN RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = r ->> 'msg'; END IF;
+            v_participant := (r ->> 'person_id')::integer;
+        END IF;
+
+        -- 3) the enrollment (Applied). "Already enrolled" is not an error: the existing enrollment is linked.
+        r := prg.create_enrollment(v_participant, v_round, coalesce(f.submitted_at, f.received_at), 'Online request form', v_sys);
+        IF NOT (r ->> 'ok')::boolean THEN
+            IF r ->> 'code' = 'already_enrolled' THEN v_already := true;
+            ELSE RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = r ->> 'msg'; END IF;
+        END IF;
+        v_enr := (r ->> 'enrollment_id')::integer;
+
+        -- 4) the answers of the course questions (the first answers stay when the person applies twice)
+        IF f.answers IS NOT NULL AND v_enr IS NOT NULL THEN
+            SELECT content_id INTO v_content FROM prg.rounds WHERE id = v_round;
+            INSERT INTO prg.enrollment_answers (enrollment_id, content_id, answers) VALUES (v_enr, v_content, f.answers)
+            ON CONFLICT (enrollment_id) DO NOTHING;
+        END IF;
+
+        UPDATE stg.form_submissions
+           SET round_id = v_round, applicant_person_id = v_applicant, participant_person_id = v_participant, enrollment_id = v_enr,
+               applicant_is_new = v_is_new,
+               processing_status = 'Processed', processed_at = lkp.fn_now(), error_message = NULL, attempt_count = attempt_count + 1
+         WHERE id = p_submission_id;
+    EXCEPTION WHEN OTHERS THEN
+        v_msg := left(SQLERRM, 500);
+        UPDATE stg.form_submissions SET processing_status = 'Failed', error_message = v_msg, attempt_count = attempt_count + 1
+         WHERE id = p_submission_id;
+        RETURN lkp.fn_fail('processing_failed', v_msg);
+    END;
+
+    RETURN lkp.fn_ok(CASE WHEN v_already THEN 'Already enrolled - the existing enrollment was linked.' ELSE 'Application recorded.' END,
+                     jsonb_build_object('enrollment_id', v_enr, 'already', v_already));
+END $$;
+
+-- -----------------------------------------------------------------------------------------------------
+-- Check after running (as the owner): the door still answers, and an unknown Client ID is refused
+--   SELECT api.public_course_apply('check-1', <an open round id>, NULL, 'Test User', '01000000000',
+--          NULL, NULL, NULL, NULL, false, NULL, NULL, NULL, '{}'::jsonb, 'تجربة مستخدم', NULL);
+--   -- expect {"ok": true, "code": ...} and a new row in stg.form_submissions with processing_status Processed
+-- -----------------------------------------------------------------------------------------------------
+commit;
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261230000200_merge_111_course_questions_default.sql
+-- =====================================================================================
+begin;
+-- =====================================================================================================
+-- MERGE 111 | EVERY COURSE CARRIES ITS OWN QUESTIONS, AND A NEW COURSE STARTS WITH THE USUAL THREE
+--
+-- The owner's words (30 Dec 2026): "جزء الأسئلة بتاع كل كورس عايزين نزوده - ليه عايز تاخد الكورس ده وإيه
+-- هدفك منه، عرفت عن الكورس ده منين قبل كده، وهكذا - وكل ده بنزوده من الموظفين: لما موظف يزود كورس جديد
+-- بيحط سعره ويحط أسئلة مهمة لازم نعرفها، سواء مستفيد جديد ولا قديم".
+--
+-- The machinery was already in the database and on the site (merge_34): prg.course_questions holds a
+-- course's questions, prg.save_course_question writes one, prg.publish_course_page copies them into the
+-- public snapshot, the application sheet shows them, stg.fn_check_answers checks them, and the answers
+-- are kept in stg.form_submissions.answers and then in prg.enrollment_answers. Nothing of that is
+-- rebuilt here.
+--
+-- What was missing is only the starting set: a course made this morning has no questions, and the
+-- manager had to write them one by one on the course page. This migration adds
+--   1. prg.fn_default_course_questions(content, by): the three questions he named, in one call.
+--   2. prg.add_default_course_questions(content, by): the staff door (permission checked, api wrapper).
+--   3. the same three questions put on every course that has none yet. A question only reaches the
+--      public site when the manager presses Publish, so nothing changes on the site by running this.
+--
+-- Safe to run more than once: a course that already has questions is left exactly as it is.
+-- =====================================================================================================
+
+-- ---------- 1. the usual three ----------
+CREATE OR REPLACE FUNCTION prg.fn_default_course_questions(p_content_id integer, p_by integer DEFAULT NULL)
+RETURNS integer LANGUAGE plpgsql VOLATILE SET search_path = '' AS $$
+DECLARE v_have integer; v_next integer;
+BEGIN
+    SELECT count(*) INTO v_have FROM prg.course_questions WHERE content_id = p_content_id AND is_active;
+    IF v_have > 0 THEN RETURN 0; END IF;                       -- the course has its own questions: leave them
+    SELECT coalesce(max(sort_order), 0) INTO v_next FROM prg.course_questions WHERE content_id = p_content_id;
+
+    INSERT INTO prg.course_questions (content_id, sort_order, question_text, help_text, question_type, options, is_required, is_active, created_by_id)
+    VALUES
+      (p_content_id, v_next + 1,
+       'ليه عايز تاخد الكورس ده، وإيه الهدف اللي عايز توصله منه؟', NULL, 'long', '[]'::jsonb, true, true, p_by),
+      (p_content_id, v_next + 2,
+       'عرفت عن الكورس ده منين؟', 'مثال: فيسبوك، واتساب، صاحب، إعلان', 'short', '[]'::jsonb, false, true, p_by),
+      (p_content_id, v_next + 3,
+       'حضرتك مستفيد جديد ولا عندك ملف عندنا قبل كده؟', NULL, 'single',
+       '["مستفيد جديد", "عندي ملف قبل كده"]'::jsonb, true, true, p_by);
+
+    -- the page now has something unpublished, so the manager sees it and can press Publish
+    INSERT INTO prg.course_pages (content_id, created_by_id, has_draft_changes) VALUES (p_content_id, p_by, true)
+    ON CONFLICT (content_id) DO UPDATE SET has_draft_changes = true, modified_at = lkp.fn_now(), modified_by_id = p_by;
+    RETURN 3;
+END $$;
+
+-- ---------- 2. the staff door ----------
+CREATE OR REPLACE FUNCTION prg.add_default_course_questions(p_content_id integer, p_by integer DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SET search_path = '' AS $$
+DECLARE v_n integer; v_have integer;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM prg.content WHERE id = p_content_id) THEN RETURN lkp.fn_fail('content_not_found', 'Course not found.'); END IF;
+    IF NOT prg.fn_can_edit_course(p_by, p_content_id) THEN RETURN lkp.fn_fail('no_course_access', 'You cannot edit the form of this course.'); END IF;
+    v_n := prg.fn_default_course_questions(p_content_id, p_by);
+    IF v_n = 0 THEN
+        SELECT count(*) INTO v_have FROM prg.course_questions WHERE content_id = p_content_id AND is_active;
+        RETURN lkp.fn_ok('This course already has its questions.', jsonb_build_object('added', 0, 'questions', v_have));
+    END IF;
+    RETURN lkp.fn_ok('The usual three questions were added (draft). Press Publish to show them on the site.',
+                     jsonb_build_object('added', v_n, 'questions', v_n));
+END $$;
+
+-- make_api_wrapper creates the api function (it is not CREATE OR REPLACE), so an earlier one is dropped first
+DROP FUNCTION IF EXISTS api.course_questions_default(integer);
+INSERT INTO lkp.api_map (api_name, rule_name) VALUES ('course_questions_default', 'prg.add_default_course_questions')
+ON CONFLICT (api_name) DO UPDATE SET rule_name = excluded.rule_name;
+SELECT lkp.make_api_wrapper('course_questions_default');
+
+-- ---------- 3. the courses that have none yet ----------
+DO $fill$
+DECLARE c record; n integer := 0; k integer;
+BEGIN
+    FOR c IN SELECT x.id FROM prg.content x
+              WHERE x.is_active
+                AND NOT EXISTS (SELECT 1 FROM prg.course_questions q WHERE q.content_id = x.id AND q.is_active)
+              ORDER BY x.id
+    LOOP
+        k := prg.fn_default_course_questions(c.id, NULL);
+        IF k > 0 THEN n := n + 1; END IF;
+    END LOOP;
+    RAISE NOTICE 'default course questions: % course(s) got the usual three', n;
+END $fill$;
+
+-- -----------------------------------------------------------------------------------------------------
+-- Check after running (as the owner)
+--   SELECT c.content_name, count(q.id) FILTER (WHERE q.is_active) AS questions
+--     FROM prg.content c LEFT JOIN prg.course_questions q ON q.content_id = c.id GROUP BY 1 ORDER BY 1;
+--   SELECT has_function_privilege('authenticated', 'api.course_questions_default(integer,integer)', 'EXECUTE');
+-- -----------------------------------------------------------------------------------------------------
+commit;
+
+-- =====================================================================================
+-- FILE: supabase/migrations/20261230000300_merge_112_person_delete.sql
+-- =====================================================================================
+-- =============================================================================================
+--  merge_112 — حذف شخص من شاشة الأشخاص (للمدير)
+--
+--  التعطيل موجود (is_active) وبيشيل الشخص من القوايم ويسيب كل سجلاته. الملف ده بيضيف الحذف
+--  الحقيقي للصف — بس لما الشخص ميكونش عليه أي حاجة:
+--
+--    مفيش تسجيلات كورسات، مفيش إيصالات (فلوس)، مفيش ملف مشورة (مستفيد/مشير/أدمن)،
+--    مفيش حساب موظف، مفيش مجموعات بيدرّسها، مفيش أبناء مسجلين عليه، ومفيش بند مالي مربوط بيه.
+--
+--  الموقع مش بيمسح سجلات الكورسات ولا الفلوس: قيود fin.ledger_entries عليها trigger بيرفض
+--  الحذف (lkp.trg_no_delete) والتسجيل مربوط بالإيصال بمفتاح خارجي. فالشخص اللي عليه تاريخ
+--  بيتحفظ، والدالة بترجع HAS_HISTORY ومعاها الأرقام، والشاشة بتقول للمدير يوقفه بدل ما يحذفه.
+--
+--  الفحص جوّه الدالة نفسها، مش في الشاشة. الصلاحية: مدير + دخول قسم الخدمة.
+--  آمن يتشغّل أكتر من مرة (create or replace).
+-- =============================================================================================
+begin;
+
+-- ---------- 1) اللي متعلق بالشخص ----------
+create or replace function core.person_dependents(p_person_id integer)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'enrollments',  (select count(*) from prg.enrollments e where e.person_id = p_person_id),
+    'active',       (select count(*) from prg.enrollments e
+                      where e.person_id = p_person_id and e.is_active and e.status_id <> 5),
+    'receipts',     (select count(*) from fin.ledger_entries l
+                       join prg.enrollments e on e.id = l.enrollment_id
+                      where e.person_id = p_person_id and not l.is_voided),
+    'paid',         (select coalesce(sum(l.amount * f.sign_factor), 0)
+                       from fin.ledger_entries l
+                       join prg.enrollments e on e.id = l.enrollment_id
+                       join lkp.cash_flow_types f on f.id = l.cash_flow_type_id
+                      where e.person_id = p_person_id and not l.is_voided),
+    'attendance',   (select count(*) from prg.attendance a
+                       join prg.enrollments e on e.id = a.enrollment_id
+                      where e.person_id = p_person_id),
+    'applications', (select count(*) from stg.form_submissions s
+                      where s.applicant_person_id = p_person_id or s.participant_person_id = p_person_id),
+    'counselling',  (select count(*) from core.beneficiaries b where b.person_id = p_person_id)
+                  + (select count(*) from core.therapists t where t.person_id = p_person_id)
+                  + (select count(*) from core.admins a where a.person_id = p_person_id),
+    'staff',        (select count(*) from sst.support_team s where s.person_id = p_person_id),
+    'instructor',   (select count(*) from prg.rounds r where r.leader_person_id = p_person_id)
+                  + (select count(*) from prg.sessions ss where ss.instructor_person_id = p_person_id),
+    'children',     (select count(*) from prg.persons c where c.guardian_person_id = p_person_id),
+    'categories',   (select count(*) from fin.categories k where k.linked_person_id = p_person_id),
+    'attachments',  (select count(*) from prg.attachments at where at.person_id = p_person_id)
+  );
+$$;
+
+-- ---------- 2) الحذف ----------
+create or replace function prg.delete_person(p_person_id integer, p_by integer default null)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare v_name text; v_code text; v_dep jsonb;
+begin
+  if not sst.fn_has_access(p_by, 'Manager') then
+    return lkp.fn_fail('manager_only', 'Only a manager can delete a person.');
+  end if;
+
+  select coalesce(nullif(p.name_en, ''), nullif(p.name_ar, ''), p.full_name), p.person_code
+    into v_name, v_code
+    from prg.persons p where p.id = p_person_id;
+  if v_code is null then
+    return lkp.fn_fail('person_not_found', 'Person not found.');
+  end if;
+
+  v_dep := core.person_dependents(p_person_id);
+  if (v_dep ->> 'enrollments')::int  > 0
+     or (v_dep ->> 'receipts')::int  > 0
+     or (v_dep ->> 'counselling')::int > 0
+     or (v_dep ->> 'staff')::int     > 0
+     or (v_dep ->> 'instructor')::int > 0
+     or (v_dep ->> 'children')::int  > 0
+     or (v_dep ->> 'categories')::int > 0 then
+    return jsonb_build_object(
+      'ok', false,
+      'code', 'HAS_HISTORY',
+      'msg', 'This person has course or money records, so the record is kept. Deactivate the person instead.',
+      'person_code', v_code,
+      'full_name', v_name,
+      'dependents', v_dep);
+  end if;
+
+  -- اللي بيتشال معاه: أدواره ومرفقاته. طلبات الموقع بتفضل زي ما هي، بس من غير ربط بالشخص.
+  update stg.form_submissions set applicant_person_id   = null where applicant_person_id   = p_person_id;
+  update stg.form_submissions set participant_person_id = null where participant_person_id = p_person_id;
+  delete from prg.attachments  where person_id = p_person_id;
+  delete from prg.person_roles where person_id = p_person_id;
+  delete from prg.persons      where id        = p_person_id;
+
+  return lkp.fn_ok('Person deleted.',
+                   jsonb_build_object('person_id', p_person_id, 'person_code', v_code, 'full_name', v_name));
+exception when others then
+  return lkp.fn_fail(sqlstate, sqlerrm);
+end $$;
+
+-- ---------- 3) الباب بتاع الموقع (api) ----------
+create or replace function api.person_dependents(p_person_id integer)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if sst.fn_current_staff_id() is null then
+    return lkp.fn_fail('sign_in_again', 'Please sign in again (unknown or disabled user).');
+  end if;
+  if not sst.fn_i_can_any(array['Service', 'Counselling', 'Manager']) then
+    return lkp.fn_fail('not_allowed', 'You are not allowed to do this.');
+  end if;
+  return lkp.fn_ok('', core.person_dependents(p_person_id));
+end $$;
+
+create or replace function api.person_delete(p_person_id integer)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare v_me integer := sst.fn_current_staff_id();
+begin
+  if v_me is null then
+    return lkp.fn_fail('sign_in_again', 'Please sign in again (unknown or disabled user).');
+  end if;
+  if not sst.fn_i_can('Service') then
+    return lkp.fn_fail('no_service_access', 'You do not have access to the Service part.');
+  end if;
+  return prg.delete_person(p_person_id, v_me);
+end $$;
+
+revoke all on function core.person_dependents(integer) from public;
+revoke all on function prg.delete_person(integer, integer) from public, anon, authenticated;
+revoke all on function api.person_dependents(integer), api.person_delete(integer) from public, anon;
+grant execute on function api.person_dependents(integer), api.person_delete(integer) to authenticated, service_role;
+grant execute on function core.person_dependents(integer), prg.delete_person(integer, integer) to service_role;
+
+notify pgrst, 'reload schema';
+
+do $$
+begin
+    raise notice 'merge_112 COMPLETE - a person with no records can be deleted; a person with records is kept.';
+end $$;
+
+commit;
+
+-- =============================================================================================
+--  بعد التشغيل، جرب بنفسك في SQL Editor (غيّر الرقم):
+--
+--    select core.person_dependents(411);   -- الأرقام اللي متعلقة بالشخص
+--    select api.person_delete(411);        -- بيرجع ok=false و HAS_HISTORY لو عليه تاريخ
+--
+--  ملاحظة: الفلوس عمرها ما بتتحذف في النظام ده. الشخص اللي عليه إيصالات بيتحفظ، والبديل
+--  إنك تلغي الإيصال (void) وتوقف الشخص (is_active = false).
+-- =============================================================================================
 
 -- =====================================================================================
 -- BUNDLE 3 FINISHED. Check it before you open the app:
