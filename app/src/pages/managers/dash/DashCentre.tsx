@@ -69,20 +69,18 @@ export function DashCentre() {
       {data?.msg && <Notice kind={data.msg.kind}>{data.msg.text}</Notice>}
       {!data || loading ? <Spinner /> : (
         <>
-          {/* 1. the headline: sessions, what came in, what is still owed */}
-          <div className="bi-kpis bi-kpis--lead">
-            <Kpi label={t('dashSessionsAttended')} value={money(r?.sessions_attended)} accent={C.one} />
-            <Kpi label={t('dashCollected')} value={money(num(r?.collected_cash) + num(r?.collected_transfer))} accent={C.one} />
-            <Kpi label={t('dashUnpaid')} value={money(r?.unpaid_total)} sub={t('dashUnpaidSessions', { n: money(r?.unpaid_sessions) })} accent={C.one} />
+          {/* 1. the numbers: one grid of eight equal cards, two full rows */}
+          <div className="bi-kpis bi-kpis--uniform">
+            <Kpi label={t('dashSessionsAttended')} value={money(r?.sessions_attended)} />
+            <Kpi label={t('dashCollected')} value={money(num(r?.collected_cash) + num(r?.collected_transfer))} />
+            <Kpi label={t('dashUnpaid')} value={money(r?.unpaid_total)} sub={t('dashUnpaidSessions', { n: money(r?.unpaid_sessions) })} />
+            <Kpi label={t('dashSessionValue')} value={money(r?.sessions_value)} />
+            <Kpi label={t('dashNoShow')} value={money(r?.sessions_no_show)} />
+            <Kpi label={t('dashCancelled')} value={money(r?.sessions_cancelled)} />
+            <Kpi label={t('dashCounsellorShare')} value={money(s?.accrued_share)}
+                 sub={`${t('dashCentreShare')} ${money(s?.accrued_center)}`} />
             <Kpi label={t('dashNewPeople')} value={data.newPeople == null ? '—' : money(data.newPeople)}
-                 sub={t('dashNewPeopleSub')} accent={C.one} />
-          </div>
-          <div className="bi-kpis bi-kpis--secondary">
-            <Kpi label={t('dashSessionValue')} value={money(r?.sessions_value)} accent={C.one} />
-            <Kpi label={t('dashNoShow')} value={money(r?.sessions_no_show)} accent={C.one} />
-            <Kpi label={t('dashCancelled')} value={money(r?.sessions_cancelled)} accent={C.one} />
-            <Kpi label={t('dashCounsellorShare')} value={money(s?.accrued_share)} accent={C.one} />
-            <Kpi label={t('dashCentreShare')} value={money(s?.accrued_center)} accent={C.one} />
+                 sub={t('dashNewPeopleSub')} />
           </div>
 
           <Group title={t('dashGroupAttendance')}>
