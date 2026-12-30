@@ -987,6 +987,51 @@ a.choice:hover .choice__arrow { background: var(--primary); color: #fff; }
 .btn.btn--ghost.btn--on-dark { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.35); }
 .btn.btn--ghost.btn--on-dark:hover { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.55); color: #fff; }
 
+
+/* ===== the home's two lists, drawn the way he drew them (Dec 30): the balances table and the group cards ===== */
+.count-pill--grey { background: #EDF1F7; color: #475569; }
+/* the header: the title and its count, the hint, then the total and «آخرين» on the far side */
+.bal__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1.15rem 1.35rem 1rem; }
+.bal__title { display: flex; align-items: center; gap: .55rem; margin: 0; font-size: 1.2rem; color: var(--primary-deep); }
+.bal__title .count-pill { min-width: 30px; height: 30px; font-size: .9rem; }
+.bal__hint { margin: .3rem 0 0; color: var(--muted); font-size: .85rem; }
+.bal__end { display: flex; align-items: center; gap: 1.1rem; }
+.bal__total { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.bal__total span { font-size: .78rem; color: var(--muted); }
+.bal__total strong { font-size: 1.45rem; font-weight: 800; color: var(--attention-dark); font-variant-numeric: tabular-nums; }
+.bal__more { min-height: 40px; padding: 0 1.1rem; border-radius: 11px; border: 1px solid #D5DCE6; background: #fff;
+             color: var(--primary-deep); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.bal__more:hover { background: var(--primary-light); border-color: #C9D5E6; }
+/* the table: a soft header band, airy rows, the name bold and the amount carrying the weight */
+.bal__table th { padding: .85rem 1.35rem; background: #F4F6FA; color: #6B7280; font-size: .85rem; font-weight: 600; border-bottom: 0; }
+.bal__table td { padding: 1rem 1.35rem; border-bottom: 1px solid #EDF0F5; }
+.bal__table tbody tr:last-child td { border-bottom: 0; }
+.bal__name { font-size: 1rem; font-weight: 700; color: #1B2432; }
+.bal__round { color: var(--muted); font-size: .9rem; }
+.bal__amount { font-size: 1.02rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bal__table .chip { padding: .3rem .7rem; font-size: .82rem; }
+.bal__pay { min-height: 40px; padding: 0 1.15rem; border-radius: 11px; border: 1px solid #D5DCE6; background: #fff;
+            color: var(--primary-deep); font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.bal__pay:hover { background: var(--primary-light); border-color: #C9D5E6; }
+@media (max-width: 860px) {
+  .bal__head { padding: 1rem; }
+  .bal__table th, .bal__table td { padding: .8rem .9rem; }
+  .bal__total strong { font-size: 1.25rem; }
+}
+/* the group cards: roomy, the arrow in a circle, the seats line over a thicker bar */
+.home2__h { font-size: 1.25rem; margin-bottom: 1rem; }
+.home2__h .count-pill { min-width: 30px; height: 30px; font-size: .9rem; }
+.rcards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.1rem; }
+.rcard { padding: 1.35rem 1.45rem 1.25rem; border-radius: 18px; gap: .5rem; }
+.rcard__top { margin-bottom: .35rem; }
+.rcard .chip { padding: .32rem .75rem; font-size: .82rem; }
+.rcard__arrow { width: 44px; height: 44px; background: #EDF1F8; }
+.rcard__name { font-size: 1.18rem; font-weight: 800; color: var(--primary-deep); line-height: 1.4; }
+.rcard__dates { color: #6B7280; font-size: .92rem; }
+.rcard__seats { margin-top: .95rem; padding-top: .95rem; border-top: 1px solid #EDF0F5; align-items: center; font-size: .9rem; }
+.rcard__pct { font-size: 1.1rem; font-weight: 800; color: var(--primary-deep); font-variant-numeric: tabular-nums; }
+.rcard .bar { height: 10px; margin-top: .55rem; background: #E8EDF5; }
+
 /* ============================ printing ============================ */
 .print-head { display: none; }
 
