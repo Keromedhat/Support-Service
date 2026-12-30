@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { callRule, supabase } from '../../lib/supabase';
 import { useAuth } from '../../lib/auth';
 import { rows, useFormat, useLoad } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Chip, Empty, Notice, Spinner, Stat } from '../../components/ui';
 import { PersonForm } from './PersonForm';
+import { PersonDelete } from './PersonDelete';
 import { EditInfo, Money, useEdits, type CashRow } from '../../components/money';
 import { EnrollDrawer } from './EnrollDrawer';
 import { EnrollmentPanel } from './EnrollmentPanel';
@@ -18,12 +19,14 @@ type Profile = PersonRow & {
 
 export function PersonPage() {
   const { id } = useParams();
+  const nav = useNavigate();
   const personId = Number(id);
   const { t, codeText } = useI18n();
   const { me } = useAuth();
   const f = useFormat();
   const [roleError, setRoleError] = useState('');
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [openEnrollment, setOpenEnrollment] = useState<number | null>(null);
   const [message, setMessage] = useState('');
@@ -70,6 +73,9 @@ export function PersonPage() {
             {p.age_years != null && <> · {t('ageYears', { n: p.age_years })}</>}</p>
         </div>
         <div className="row">
+          {me?.is_manager && (
+            <button className="btn btn--danger-ghost" onClick={() => setDeleting(true)}>{t('deletePerson')}</button>
+          )}
           <button className="btn btn--ghost" onClick={() => setEditing(true)}>{t('edit')}</button>
           <button className="btn btn--primary" onClick={() => setEnrolling(true)}>+ {t('enrollInRound')}</button>
         </div>
@@ -177,6 +183,14 @@ export function PersonPage() {
         </section>
       )}
 
+      {deleting && (
+        <PersonDelete personId={p.person_id} personName={p.full_name}
+                      attached={{ enrollments: data!.enrollments.length, receipts: data!.payments.length,
+                                  paid: data!.payments.reduce((sum, x) => sum + Number(x.signed_amount), 0) }}
+                      onClose={() => setDeleting(false)}
+                      onDeleted={(m) => { setDeleting(false); nav('/service/people', { state: { message: m } }); }}
+                      onChanged={(m) => { setDeleting(false); setMessage(m); reload(); }} />
+      )}
       {editing && (
         <PersonForm existing={{ ...p, address: p.address, name_ar: data!.names?.name_ar, name_en: data!.names?.name_en }} onClose={() => setEditing(false)}
                     onSaved={(_, msg) => { setEditing(false); setMessage(msg); reload(); }} />
