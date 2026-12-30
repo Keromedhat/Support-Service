@@ -84,8 +84,10 @@ export const T = {
   couple:          { ar: 'زوجية', en: 'Couples' },
   marriedOnly:     { ar: 'للمتزوجين فقط', en: 'Married couples only' },
   priceLabel:      { ar: 'سعر الجلسة', en: 'Session price' },
-  priceLabelCouple:{ ar: 'سعر الجلسة الزوجية', en: 'Couple session price' },
+  priceLabelCouple:{ ar: 'جلسة زوجية', en: 'Couple session' },
+  priceLabelIndividual:{ ar: 'جلسة فردية', en: 'Individual session' },
   priceLabelBoth:  { ar: 'فردي', en: 'Individual' },
+  counsellorRole:  { ar: 'مشيرين', en: 'Counsellors' },
   whatsappBook:    { ar: 'احجز عبر واتساب', en: 'Book on WhatsApp' },
 
   /* the assistant */
