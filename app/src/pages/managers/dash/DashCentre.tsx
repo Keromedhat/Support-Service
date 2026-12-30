@@ -46,7 +46,8 @@ export function DashCentre() {
   const r = data?.report;
   const s = data?.share;
   const num = (v: unknown) => Number(v ?? 0);
-  const money = (v: unknown) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { maximumFractionDigits: 0 }).format(num(v));
+  // 0-9 digits on every dashboard, the same as the other two pages
+  const money = (v: unknown) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { maximumFractionDigits: 0 }).format(num(v));
 
   const counsellors: BarItem[] = (s?.counselors ?? []).map((c, i) => ({
     key: String(i), label: String(c.full_name ?? c.therapist_name ?? '—'), value: num(c.attended ?? c.sessions ?? c.count),
