@@ -30,6 +30,14 @@ export async function loadCounsellors(): Promise<Counsellor[]> {
   return (data ?? []) as Counsellor[];
 }
 
+/** The chip on a card names the counsellor's specialty; the generic "counselling" word the data
+    carries for everyone is replaced by the project's own noun for these people (مشيرين). */
+const GENERIC_SPECIALTY = ['استشارات', 'consultations', 'consultation', 'counselling', 'counseling'];
+function specialtyChip(raw: string | null | undefined, fallback: string): string {
+  const v = raw?.trim() ?? '';
+  return !v || GENERIC_SPECIALTY.includes(v.toLowerCase()) ? fallback : v;
+}
+
 /** Every bucket name a centre project has kept counsellor photos in, the current one first. */
 const PHOTO_BUCKETS = ['center-counselor-photos', 'counsellor-photos', 'counselor-photos', 'counsellors',
                        'counselors', 'therapist-photos', 'avatars', 'photos'];
@@ -157,19 +165,19 @@ export function CounsellorList() {
                 <Avatar name={c.full_name} photo={c.photo_path} size={72} />
                 <div className="s-cns__text">
                   <strong>{c.full_name}</strong>
-                  <span className="s-pill">{lang === 'ar' ? c.specialty_ar : c.specialty_en}</span>
+                  <span className="s-pill">{specialtyChip(lang === 'ar' ? c.specialty_ar : c.specialty_en, t('counsellorRole'))}</span>
                   {c.description && <Bio text={c.description} />}
                   <AgeLine c={c} />
                   {/* the price of the sessions this counsellor actually takes: individual, couple, or both */}
                   {c.accepts_individual && c.accepts_couple ? (
                     <>
-                      {c.price_individual != null && <span className="s-cns__price">{t('priceLabelBoth')}: {show.money(c.price_individual)}</span>}
+                      {c.price_individual != null && <span className="s-cns__price">{t('priceLabelIndividual')}: {show.money(c.price_individual)}</span>}
                       {c.price_couple != null && <span className="s-cns__price">{t('priceLabelCouple')}: {show.money(c.price_couple)}</span>}
                     </>
                   ) : c.accepts_couple ? (
                     c.price_couple != null && <span className="s-cns__price">{t('priceLabelCouple')}: {show.money(c.price_couple)}</span>
                   ) : (
-                    c.price_individual != null && <span className="s-cns__price">{t('priceLabel')}: {show.money(c.price_individual)}</span>
+                    c.price_individual != null && <span className="s-cns__price">{t('priceLabelIndividual')}: {show.money(c.price_individual)}</span>
                   )}
                 </div>
                 <span className="s-cns__go" aria-hidden="true">{lang === 'ar' ? '←' : '→'}</span>
@@ -230,7 +238,7 @@ export function CounsellorPage() {
         <Avatar name={c.full_name} photo={c.photo_path} size={132} />
         <div>
           <h1>{c.full_name}</h1>
-          <span className="s-pill">{lang === 'ar' ? c.specialty_ar : c.specialty_en}</span>
+          <span className="s-pill">{specialtyChip(lang === 'ar' ? c.specialty_ar : c.specialty_en, t('counsellorRole'))}</span>
           {c.description && <Bio text={c.description} block />}
         </div>
       </section>
@@ -243,8 +251,8 @@ export function CounsellorPage() {
           </dd></div>
         )}
         {c.married_only && <div><dt>{t('maritalLabel')}</dt><dd>{t('marriedOnly')}</dd></div>}
-        {c.price_individual != null && <div><dt>{t('priceLabel')}</dt><dd>{show.money(c.price_individual)}</dd></div>}
-        {c.price_couple != null && <div><dt>{t('couple')}</dt><dd>{show.money(c.price_couple)}</dd></div>}
+        {c.price_individual != null && <div><dt>{t('priceLabelIndividual')}</dt><dd>{show.money(c.price_individual)}</dd></div>}
+        {c.price_couple != null && <div><dt>{t('priceLabelCouple')}</dt><dd>{show.money(c.price_couple)}</dd></div>}
       </dl>
       <BookContact which="counselling" />
       <p className="s-intake__cta"><button type="button" className="s-btn s-btn--big" onClick={() => setAsk(true)}>{t('requestSession')}</button></p>
