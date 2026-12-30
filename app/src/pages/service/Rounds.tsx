@@ -1,9 +1,10 @@
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { itemName, rows, useData, useFormat, useLoad } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Empty, Notice, SearchBox, SelectField, Spinner } from '../../components/ui';
 import { closeEndedRounds, RoundStatus, type RoundRow } from './common';
+import { HubTabs, HUB } from '../../components/hub';
 
 export type CourseOption = { content_id: number; content_code: string; content_name: string; segment_id: number; content_type_id: number; is_active: boolean };
 export type LeaderOption = { person_id: number; full_name: string; person_code: string; is_active: boolean };
@@ -36,6 +37,7 @@ export function Rounds() {
   const leader = sp.get('leader') ?? '';
   const status = sp.get('status') ?? 'current';
   const q = sp.get('q') ?? '';
+  const inManagers = useLocation().pathname.startsWith('/managers');
 
   /** Change one filter and keep the others (kept in the address, so Back and links work). */
   function set(key: string, value: string) {
@@ -72,6 +74,7 @@ export function Rounds() {
 
   return (
     <>
+      {inManagers && <HubTabs items={HUB.courses} label="courses" />}
       <header className="page__head">
         <h1 className="h1">{t('rounds')}</h1>
         <p className="muted">{t('roundsHint')}</p>
