@@ -44,6 +44,8 @@ export const siteTexts = {
   pgFormHint:           { en: 'The form always asks for the personal data (name, mobile, birth date, gender, and the child for children\'s courses). Write here only the extra questions of this course.', ar: 'الاستمارة تطلب دائمًا البيانات الشخصية (الاسم، الموبايل، تاريخ الميلاد، النوع، وبيانات الطفل في دورات الأطفال). اكتب هنا الأسئلة الإضافية لهذه الدورة فقط.' },
   pgNoQuestions:        { en: 'No extra questions yet.', ar: 'لا توجد أسئلة إضافية بعد.' },
   pgAddQuestion:        { en: 'Add question', ar: 'إضافة سؤال' },
+  pgDefaultQuestions:   { en: 'Add the usual three questions', ar: 'إضافة الأسئلة التلاتة المعتادة' },
+  pgDefaultQuestionsOk: { en: 'The usual three questions were added (draft). Press Publish to show them on the site.', ar: 'التلات أسئلة المعتادة اتضافوا (مسودة). اضغط نشر عشان يظهروا على الموقع.' },
   pgEditQuestion:       { en: 'Edit question', ar: 'تعديل السؤال' },
   pgQuestion:           { en: 'Question *', ar: 'السؤال *' },
   pgQuestionHelp:       { en: 'Help text (optional)', ar: 'توضيح (اختياري)' },

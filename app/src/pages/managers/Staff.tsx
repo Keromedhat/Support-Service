@@ -4,6 +4,7 @@ import { rows, useFormat, useLoad } from '../../lib/data';
 import { isCombinedViewer, useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
 import { Chip, Drawer, Empty, Field, Notice, SelectField, Spinner } from '../../components/ui';
+import { HubTabs, HUB } from '../../components/hub';
 
 type StaffRow = {
   staff_id: number; user_code: string; username: string; full_name: string; email: string | null; user_level_id: number; user_level: string;
@@ -66,6 +67,7 @@ export function Staff() {
 
   return (
     <>
+      <HubTabs items={HUB.staff} label="staffTab" />
       <header className="page__head page__head--row">
         <div>
           <h1 className="h1">{t('staffTitle')}</h1>

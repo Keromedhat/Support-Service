@@ -7,7 +7,7 @@ import { isCombinedViewer, useAuth } from '../../lib/auth';
 import { Notice, Spinner } from '../../components/ui';
 import { Icon, icons } from '../../components/Layout';
 import { useYmd, YmdSlicers } from '../managers/dash/Ymd';
-import { answerNotice, callCns, useL } from './common';
+import { answerNotice, callCns, CounsellingTabs, useL } from './common';
 import { buildXlsxBlob, type Sheet } from '../../lib/xlsx';
 import { exportDashboardHtml } from '../managers/dash/export';
 
@@ -124,6 +124,7 @@ export function CnsDashboard() {
 
   return (
     <div className="cns-dashboard-export">
+      <CounsellingTabs />
       <header className="page__head page__head--row page__head--line">
         <div>
           <h1 className="h1">{t(isCombinedViewer(me) ? 'navCentre' : 'dashPageCentre')}</h1>

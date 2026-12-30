@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useLoad } from '../../lib/data';
 import { Chip, Drawer, Empty, Notice, SearchSelect, SelectField, Spinner } from '../../components/ui';
-import { answerNotice, callCns, CnsAvatar, useL, type Msg } from './common';
+import { answerNotice, callCns, CnsAvatar, CounsellingTabs, useL, type Msg } from './common';
 
 type BoardRow = { therapist_id: string; full_name: string; photo_path: string | null; waiting_count: number; since: string };
 type QueueRow = {
@@ -37,6 +37,7 @@ export function WaitingList() {
 
   return (
     <>
+      <CounsellingTabs />
       <header className="page__head page__head--row page__head--line">
         <div>
           <h1 className="h1">{L('قائمة الانتظار', 'Waiting list')}</h1>

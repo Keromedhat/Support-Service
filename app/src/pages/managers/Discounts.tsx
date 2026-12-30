@@ -4,6 +4,7 @@ import { rows, useFormat, useLoad } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Chip, Empty, Notice, SearchBox, Spinner } from '../../components/ui';
 import { useAsk } from '../../components/prompt';
+import { HubTabs, HUB } from '../../components/hub';
 
 type Req = {
   request_id: number; department: string; status: string; client_name: string; item_description: string | null;
@@ -51,6 +52,7 @@ export function Discounts() {
 
   return (
     <>
+      <HubTabs items={HUB.money} label="paymentsTab" />
       <header className="page__head page__head--row page__head--line">
         <div>
           <h1 className="h1">{t('discountRequests')}</h1>

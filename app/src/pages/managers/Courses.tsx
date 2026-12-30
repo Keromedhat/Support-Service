@@ -10,6 +10,7 @@ import { CourseRounds } from '../service/CoursesView';
 import { closeEndedRounds } from '../service/common';
 import { useAuth } from '../../lib/auth';
 import { usePart } from '../../components/Layout';
+import { HubTabs, HUB } from '../../components/hub';
 
 /** The Managers' pages are in the top bar (Layout), so the pages show no tabs of their own. */
 export function ManagerTabs() {
@@ -67,6 +68,7 @@ export function Courses() {
 
   return (
     <>
+      {base === '/managers' && <HubTabs items={HUB.courses} label="courses" />}
       <header className="page__head page__head--row">
         <div>
           <h1 className="h1">{t('courses')}</h1>

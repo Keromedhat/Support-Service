@@ -6,6 +6,7 @@ import { useI18n } from '../../lib/i18n';
 import { Chip, Empty, Field, Notice, SearchBox, SelectField, Spinner, Stat } from '../../components/ui';
 import { Money, type CashRow } from '../../components/money';
 import { exportCashSheet } from './cashExport';
+import { HubTabs, HUB } from '../../components/hub';
 
 export type ReceiptRow = CashRow & {
   is_voided: boolean; void_reason: string | null; voided_at: string | null; voided_by: string | null; modified_at: string | null;
@@ -72,6 +73,7 @@ export function Payments() {
 
   return (
     <>
+      <HubTabs items={HUB.money} label="paymentsTab" />
       <header className="page__head page__head--row">
         <div>
           <h1 className="h1">{t('paymentsTitle')}</h1>

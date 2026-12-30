@@ -425,6 +425,27 @@ a.choice:hover .choice__arrow { background: var(--primary); color: #fff; }
 .navlink--sub { min-height: 38px; font-weight: 550; font-size: .93rem; }
 .navlink--part:not(.active) { color: #fff; }
 .tabs--phone { display: none; }
+
+/* The manager's menu carries one line per part, so the part's own strip is how he moves between that
+   part's screens. The Service strip is a phone strip for a receptionist (his sidebar lists the screens),
+   and the centre hides every strip for its own staff; for a manager both are shown again. */
+.shell[data-manager="1"] .tabs--phone { display: flex; }
+.shell[data-manager="1"][data-part="counselling"] .tabs { display: flex; }
+
+/* ---------- the manager's merged sections: one menu line, a strip of tabs on the page ---------- */
+.tabs--hub { margin: 0 0 1.1rem; flex: none; }
+.bi .tabs--hub { background: #fff; border: 1px solid #E1DFDD; border-bottom-width: 1px; border-radius: 4px; padding: 0 .5rem; margin-bottom: .8rem; }
+@media (max-width: 860px) { .tabs--hub { margin-top: 0; } }
+
+/* the course photo in the "new course" drawer */
+.crs-photo { display: grid; gap: .5rem; justify-items: start; margin-top: .4rem; }
+.crs-photo__box { width: min(320px, 100%); aspect-ratio: 16 / 9; border: 1px dashed var(--border); border-radius: var(--radius-small);
+                  background: var(--surface, #f7f8fa); display: grid; place-items: center; overflow: hidden; padding: .5rem; text-align: center; }
+.crs-photo__box img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+
+/* the three questions a new course starts with, listed in the "new course" drawer */
+.crs-qlist { margin: .35rem 0 .7rem; padding-inline-start: 1.2rem; }
+.crs-qlist li { margin-bottom: .25rem; }
 @media (max-width: 860px) { .tabs--phone { display: flex; } }
 
 /* ---------- Managers: another structure (top bar + tabs, wide page) ---------- */

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useI18n } from '../../../lib/i18n';
 import { exportDashboardExcel, exportDashboardHtml } from './export';
+import { HubTabs, HUB } from '../../../components/hub';
 
 /** The dashboard "report": a grey canvas with the pages as tabs at the bottom (like Power BI). */
 export function DashFrame() {
@@ -23,6 +24,7 @@ export function DashFrame() {
   return (
     <div className="bi"
          style={{ ['--bi-top' as string]: `${top}px`, ['--bi-inline' as string]: 'var(--sidebar)' }}>
+      <HubTabs items={HUB.dash} label="dashPages" />
       <div className="bi-tools">
         <button type="button" className="bi-tool" disabled={exporting} onClick={() => exportDashboardExcel()}>
           <span aria-hidden>↓</span>{t('dashExportXls')}

@@ -597,3 +597,13 @@ html[data-theme=dark] .cb-tabs, html.is-candle .cb-tabs { background: var(--whit
   .s-head__acts { width: 100%; }
   .s-head__acts .s-btn { flex: 1; }
 }
+
+/* ---------- the application sheet opens from the side the page starts on ----------
+   The old page's sheet came from the physical right whatever the language, so in Arabic it slid in
+   from the left edge. It now opens from the inline start: the right in Arabic, the left in English,
+   with the slide and the shadow following it. */
+.s-sheet { justify-content: flex-start; }
+.s-sheet__panel { animation-name: s-in-start; box-shadow: 10px 0 40px #00000026; }
+[dir="rtl"] .s-sheet__panel { animation-name: s-in-start-rtl; box-shadow: -10px 0 40px #00000026; }
+@keyframes s-in-start { from { opacity: 0; transform: translate(-40px); } }
+@keyframes s-in-start-rtl { from { opacity: 0; transform: translate(40px); } }
