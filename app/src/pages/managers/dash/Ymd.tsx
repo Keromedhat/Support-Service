@@ -37,8 +37,8 @@ export function useYmd(defaultYear = true): [Ymd, (patch: Partial<{ year: string
 }
 
 /** The year / month / day slicers, in one row. */
-export function YmdSlicers({ period, years, set, compact = false }:
-  { period: Ymd; years?: number[]; set: (patch: Partial<{ year: string; month: string; day: string }>) => void; compact?: boolean }) {
+export function YmdSlicers({ period, years, set, compact = false, hideReset = false }:
+  { period: Ymd; years?: number[]; set: (patch: Partial<{ year: string; month: string; day: string }>) => void; compact?: boolean; hideReset?: boolean }) {
   const { t, lang } = useI18n();
   const yearOpts: [string, string][] = [...new Set([new Date().getFullYear(), ...(years ?? [])])]
     .sort((a, b) => b - a).map((y) => [String(y), String(y)]);
@@ -53,7 +53,7 @@ export function YmdSlicers({ period, years, set, compact = false }:
       <Slicer label={t('dashYear')} value={period.year} onChange={(v) => set({ year: v })} options={yearOpts} allText={t('dashAllYears')} />
       <Slicer label={t('dashMonth')} value={period.month} onChange={(v) => set({ month: v })} options={monthOpts} allText={t('dashAllMonths')} />
       {!compact && <Slicer label={t('dashDay')} value={period.day} onChange={(v) => set({ day: v })} options={dayOpts} allText={t('dashAllDays')} />}
-      {period.any && (
+      {!hideReset && period.any && (
         <button type="button" className="bi-reset" onClick={() => set({ year: '', month: '', day: '' })}>{t('dashClearFilters')}</button>
       )}
     </div>
