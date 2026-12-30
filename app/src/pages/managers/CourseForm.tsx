@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { callRule } from '../../lib/supabase';
+import { uploadCourseImage } from '../../lib/images';
 import { itemName, useData } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Drawer, Field, Notice, SelectField, TextAreaField } from '../../components/ui';
@@ -22,6 +23,31 @@ export function CourseForm({ existing, onClose, onSaved }:
   const [description, setDescription] = useState(existing?.description ?? '');
   const [hidden, setHidden] = useState(existing ? !existing.is_active : false);
   const [round, setRound] = useState<RoundValues>(emptyRound());
+  // a new course starts with the centre's usual three questions on its request form (the manager can edit
+  // or remove them on the course page afterwards); the box is unticked to start with none
+  const [askQuestions, setAskQuestions] = useState(true);
+  // the course's own photo (the same field the course page calls "الصورة الرئيسية": it is what the
+  // public course card shows). A new course can be given it here, in the same save as the price.
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoProblem, setPhotoProblem] = useState('');
+  const photoInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
+
+  function pickPhoto(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    setPhotoProblem('');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setPhotoProblem(t('pgImageType')); return; }
+    setPhoto(file);
+    setPhotoUrl((old) => { if (old) URL.revokeObjectURL(old); return URL.createObjectURL(file); });
+  }
+  function clearPhoto() {
+    setPhoto(null);
+    setPhotoUrl((old) => { if (old) URL.revokeObjectURL(old); return null; });
+    setPhotoProblem('');
+  }
   const [formTextTouched, setFormTextTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -56,9 +82,24 @@ export function CourseForm({ existing, onClose, onSaved }:
       : await callRule('course_create_with_first_round', {
           p_content_name: name.trim(), p_content_type_id: Number(type), p_segment_id: Number(segment),
           p_description: description.trim() || null, ...roundArgs(round) });
+    if (!r.ok) { setBusy(false); return setError(roundError(r, t, codeText)); }
+    // after course creation, add its optional photo and the usual questions
+    let extra = '';
+    if (!existing && photo) {
+      const id = Number(r.content_id);
+      const up = await uploadCourseImage(id, photo);
+      if ('path' in up) {
+        const page = await callRule('course_page_save', { p_content_id: id, p_cover_path: up.path });
+        if (!page.ok) extra += ' ' + t('crsPhotoFailed');
+      } else extra += ' ' + t('crsPhotoFailed');
+    }
+    if (!existing && askQuestions) {
+      const q = await callRule('course_questions_default', { p_content_id: Number(r.content_id) });
+      if (q.ok) extra += ' ' + t('crsQuestionsAdded');
+      else extra += ' ' + t('crsQuestionsFailed');
+    }
     setBusy(false);
-    if (!r.ok) return setError(roundError(r, t, codeText));
-    onSaved(existing ? t('saved') : t('courseCreated', { code: String(r.content_code) }), existing ? existing.content_id : Number(r.content_id));
+    onSaved((existing ? t('saved') : t('courseCreated', { code: String(r.content_code) })) + extra, existing ? existing.content_id : Number(r.content_id));
   }
 
   return (
@@ -81,6 +122,43 @@ export function CourseForm({ existing, onClose, onSaved }:
           <fieldset className="subform">
             <legend className="h3">{t('firstRound')}</legend>
             <RoundFields v={round} set={setRoundValues} isNew />
+          </fieldset>
+        )}
+
+        {!existing && (
+          <fieldset className="subform">
+            <legend className="h3">{t('crsPhotoTitle')}</legend>
+            <p className="muted small">{t('crsPhotoHint')}</p>
+            <div className="crs-photo">
+              <div className="crs-photo__box">
+                {photoUrl ? <img src={photoUrl} alt="" /> : <span className="muted small">{t('pgImageHint')}</span>}
+              </div>
+              <div className="row">
+                <button type="button" className="btn btn--ghost btn--small" onClick={() => photoInput.current?.click()}>
+                  {photoUrl ? t('crsPhotoReplace') : t('crsPhotoChoose')}
+                </button>
+                {photoUrl && <button type="button" className="btn btn--ghost btn--small" onClick={clearPhoto}>{t('crsPhotoRemove')}</button>}
+              </div>
+              {photoProblem && <p className="text-amber small">{photoProblem}</p>}
+              <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden
+                     onChange={(e) => { pickPhoto(e.target.files); e.target.value = ''; }} />
+            </div>
+          </fieldset>
+        )}
+
+        {!existing && (
+          <fieldset className="subform">
+            <legend className="h3">{t('crsQuestionsTitle')}</legend>
+            <p className="muted small">{t('crsQuestionsHint')}</p>
+            <ul className="small crs-qlist">
+              <li>{t('crsQuestionWhy')}</li>
+              <li>{t('crsQuestionWhere')}</li>
+              <li>{t('crsQuestionNew')}</li>
+            </ul>
+            <label className="check">
+              <input type="checkbox" checked={askQuestions} onChange={(e) => setAskQuestions(e.target.checked)} /> {t('crsQuestionsAdd')}
+            </label>
+            <p className="muted small">{t('crsQuestionsLater')}</p>
           </fieldset>
         )}
 

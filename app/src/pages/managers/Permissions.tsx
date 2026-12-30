@@ -3,6 +3,7 @@ import { callRule, supabase } from '../../lib/supabase';
 import { rows, useLoad } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Empty, Notice, Spinner } from '../../components/ui';
+import { HubTabs, HUB } from '../../components/hub';
 
 type Row = {
   staff_id: number; full_name: string; username: string; access_role: string | null;
@@ -60,6 +61,7 @@ export function Permissions() {
 
   return (
     <>
+      <HubTabs items={HUB.staff} label="staffTab" />
       <header className="page__head">
         <h1 className="h1">{t('permTitle')}</h1>
         <p className="muted">{t('permHint')}</p>

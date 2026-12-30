@@ -3,6 +3,7 @@ import { callRule, supabase } from '../../lib/supabase';
 import { itemName, rows, useData, useLoad } from '../../lib/data';
 import { useI18n } from '../../lib/i18n';
 import { Chip, Drawer, Empty, Field, Notice, SelectField, Spinner } from '../../components/ui';
+import { HubTabs, HUB } from '../../components/hub';
 
 /** A row of api.categories (managers only). Level 0 = Revenue / Expense (fixed); levels 1-3 are made here. */
 type Cat = {
@@ -126,6 +127,7 @@ export function Categories({ dept = 1 }: { dept?: 1 | 2 }) {
 
   return (
     <>
+      <HubTabs items={HUB.categories} label="catTab" />
       <header className="page__head">
         <h1 className="h1">{t(dept === 2 ? 'catTitleCns' : 'catTitle')}</h1>
         <p className="muted">{t(dept === 2 ? 'catHintCns' : 'catHint')}</p>
