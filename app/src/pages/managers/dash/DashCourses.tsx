@@ -120,18 +120,16 @@ export function DashCourses() {
       {error && <Notice kind="error">{error}</Notice>}
       {error ? null : !v || loading ? <Spinner /> : (
         <>
-          {/* 1. the headline: the three figures the page is about */}
-          <div className="bi-kpis bi-kpis--lead">
-            <Kpi label={t('dashCoursesKpi')} value={f.number(v.courses)} accent={C.one} />
-            <Kpi label={t('statRounds')} value={f.number(v.rounds.length)} accent={C.one} />
-            <Kpi label={t('statEnrolled')} value={f.number(v.enrolled)} sub={v.rounds.length ? t('dashPerRound', { n: (v.enrolled / v.rounds.length).toFixed(1) }) : undefined} accent={C.one} />
+          {/* 1. the numbers: one grid of seven, the fill-rate card wide so both rows are full */}
+          <div className="bi-kpis bi-kpis--uniform">
+            <Kpi label={t('dashCoursesKpi')} value={f.number(v.courses)} />
+            <Kpi label={t('statRounds')} value={f.number(v.rounds.length)} />
+            <Kpi label={t('statEnrolled')} value={f.number(v.enrolled)} sub={v.rounds.length ? t('dashPerRound', { n: (v.enrolled / v.rounds.length).toFixed(1) }) : undefined} />
             <Kpi label={t('dashNewPeople')} value={data?.newPeople == null ? '—' : f.number(data.newPeople)}
-                 sub={t('dashNewPeopleSub')} accent={C.one} />
-          </div>
-          <div className="bi-kpis bi-kpis--secondary">
-            <Kpi label={t('statGraduated')} value={f.number(v.grad)} sub={t('dashRateOf', { p: pct(v.grad, v.enrolled) })} accent={C.one} />
-            <Kpi label={t('statCancelled')} value={f.number(v.canc)} sub={t('dashRateOf', { p: pct(v.canc, v.total) })} accent={C.one} />
-            <Kpi label={t('dashFillRate')} value={pct(v.taken, v.seats)} sub={v.seats ? t('dashSeats', { n: v.taken, max: v.seats }) : t('dashNoCapacity')} accent={C.one} />
+                 sub={t('dashNewPeopleSub')} />
+            <Kpi label={t('statGraduated')} value={f.number(v.grad)} sub={t('dashRateOf', { p: pct(v.grad, v.enrolled) })} />
+            <Kpi label={t('statCancelled')} value={f.number(v.canc)} sub={t('dashRateOf', { p: pct(v.canc, v.total) })} />
+            <Kpi label={t('dashFillRate')} value={pct(v.taken, v.seats)} sub={v.seats ? t('dashSeats', { n: v.taken, max: v.seats }) : t('dashNoCapacity')} wide />
           </div>
 
           {/* 2. the main movement, then the breakdown, then the rounds list: one block each */}
