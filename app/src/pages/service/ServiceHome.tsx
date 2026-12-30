@@ -134,16 +134,16 @@ export function ServiceHome() {
           </section>
 
           {/* 3. still to pay */}
-          <section className="card card--flush tcard" id="home-owing">
-            <div className="tcard__head">
+          <section className="card card--flush tcard bal" id="home-owing">
+            <div className="bal__head">
               <div>
-                <h2 className="tcard__title">{t('homeStillToPay')} <span className="count-pill count-pill--red">{data.owing.length}</span></h2>
-                <p className="muted small">{t('homeStillToPayHint')}</p>
+                <h2 className="bal__title">{t('homeStillToPay')} <span className="count-pill count-pill--red">{f.number(data.owing.length)}</span></h2>
+                <p className="bal__hint">{t('homeStillToPayHint')}</p>
               </div>
-              <div className="row">
-                <div className="tcard__total"><span>{t('totalStillToPay')}</span><strong className="text-red">{f.money(owedTotal)}</strong></div>
+              <div className="bal__end">
+                <div className="bal__total"><span>{t('totalStillToPay')}</span><strong>{f.money(owedTotal)}</strong></div>
                 {data.owing.length > SHOW && (
-                  <button type="button" className="btn btn--ghost btn--small" aria-expanded={allOwing} onClick={() => setAllOwing(!allOwing)}>
+                  <button type="button" className="bal__more" aria-expanded={allOwing} onClick={() => setAllOwing(!allOwing)}>
                     {allOwing ? t('homeShowLess') : t('homeMoreN', { n: data.owing.length - SHOW })}
                   </button>
                 )}
@@ -151,17 +151,17 @@ export function ServiceHome() {
             </div>
             {data.owing.length === 0 ? <Empty>{t('homeNobodyOwes')}</Empty> : (
               <div className={`table-wrap${allOwing ? ' home-box__scroll' : ''}`}>
-                <table className="table">
+                <table className="table bal__table">
                   <thead><tr><th>{t('name')}</th><th className="hide-sm">{t('colCourseRound')}</th><th>{t('status')}</th><th className="num">{t('colAmount')}</th><th className="end">{t('colAction')}</th></tr></thead>
                   <tbody>
                     {(allOwing ? data.owing : data.owing.slice(0, SHOW)).map((e) => (
                       <tr key={e.enrollment_id} className="table__link" onClick={() => setPanel(e.enrollment_id)}>
-                        <td><strong>{e.full_name}</strong></td>
-                        <td className="hide-sm muted small">{courseRound(e)}</td>
+                        <td><strong className="bal__name">{e.full_name}</strong></td>
+                        <td className="hide-sm"><span className="bal__round">{courseRound(e)}</span></td>
                         <td><PaymentStatus name={e.payment_status} /></td>
-                        <td className={`num strong ${e.net_paid > 0 ? 'text-blue' : 'text-red'}`}>{f.money(e.balance_due)}</td>
+                        <td className={`num bal__amount ${e.net_paid > 0 ? 'text-blue' : 'text-red'}`}>{f.money(e.balance_due)}</td>
                         <td className="end">
-                          <button type="button" className="btn btn--ghost btn--tiny" onClick={(ev) => { ev.stopPropagation(); setPanel(e.enrollment_id); }}>{t('recordPayment')}</button>
+                          <button type="button" className="bal__pay" onClick={(ev) => { ev.stopPropagation(); setPanel(e.enrollment_id); }}>{t('recordPayment')}</button>
                         </td>
                       </tr>
                     ))}
@@ -173,7 +173,7 @@ export function ServiceHome() {
 
           {/* 4. rounds now */}
           <section id="home-rounds">
-            <h2 className="tcard__title home2__h">{t('homeRoundsNow')} <span className="count-pill">{data.rounds.length}</span></h2>
+            <h2 className="tcard__title home2__h">{t('homeRoundsNow')} <span className="count-pill count-pill--grey">{f.number(data.rounds.length)}</span></h2>
             {data.rounds.length === 0 ? <div className="card"><Empty>{t('homeNoRounds')}</Empty></div> : (
               <div className="rcards">
                 {data.rounds.map((r) => {
@@ -186,10 +186,10 @@ export function ServiceHome() {
                         <span className="rcard__arrow" aria-hidden="true"><span className="flip">→</span></span>
                       </span>
                       <strong className="rcard__name">{r.content_name} – {t('roundN', { n: r.round_number })}</strong>
-                      <span className="muted small">{f.date(r.start_date)} → {f.date(r.end_date)}{r.leader_name ? ` · ${r.leader_name}` : ''}</span>
+                      <span className="rcard__dates">{f.date(r.start_date)} → {f.date(r.end_date)}{r.leader_name ? ` · ${r.leader_name}` : ''}</span>
                       <span className="rcard__seats">
                         <span>{r.max_capacity ? t('seatsTaken', { n: taken, max: r.max_capacity }) : t('enrolledN', { n: taken })}{r.seats_left === 0 ? ` · ${t('homeFull')}` : ''}</span>
-                        {pct != null && <strong>{pct}%</strong>}
+                        {pct != null && <strong className="rcard__pct">{pct}%</strong>}
                       </span>
                       {pct != null && <span className="bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>}
                     </Link>
