@@ -15,3 +15,16 @@ export async function countNewBeneficiaries(): Promise<{ count: number | null; e
     .gte('created_at', NEW_PEOPLE_FROM);
   return { count: r.error ? null : (r.count ?? 0), error: r.error?.message ?? '' };
 }
+
+/**
+ * The same rule on the courses line: people whose record was created from the start of 2027 and who
+ * are on at least one course. Read-only, from the service part's person view.
+ */
+export async function countNewCoursePeople(): Promise<{ count: number | null; error: string }> {
+  const r = await supabase
+    .from('person_profile')
+    .select('person_id', { count: 'exact', head: true })
+    .gte('person_joined_at', NEW_PEOPLE_FROM)
+    .gt('total_enrollments', 0);
+  return { count: r.error ? null : (r.count ?? 0), error: r.error?.message ?? '' };
+}
