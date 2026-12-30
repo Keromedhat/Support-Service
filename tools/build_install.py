@@ -18,7 +18,7 @@ MIGR = ROOT / 'supabase' / 'migrations'
 OUT = ROOT / 'install'
 OUT.mkdir(exist_ok=True)
 
-# the order that was actually built and tested (rebuild.sh), not alphabetical
+# the order that was actually built and tested (db/rebuild_local.ps1), not alphabetical
 UPDATES = ['updates.sql', 'counselor_shares.sql', 'dashboard_layout.sql',
            'workspace_features.sql', 'counselor_settlements_audit.sql', 'record_archive.sql']
 NEW_PROJECT = ['001_schema.sql', '002_seed_therapists.sql', '003_seed_location_rooms.sql',
