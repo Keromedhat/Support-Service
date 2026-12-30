@@ -93,10 +93,11 @@ export function Visual({ title, sub, children, span = 6 }: { title: string; sub?
 }
 
 /** lead: one of the few figures the page is about (bigger, on white); the rest stay quiet. */
-export function Kpi({ label, value, sub, accent, lead }:
-  { label: string; value: string; sub?: string; accent?: string; lead?: boolean }) {
+export function Kpi({ label, value, sub, accent, lead, wide }:
+  { label: string; value: string; sub?: string; accent?: string; lead?: boolean; wide?: boolean }) {
   return (
-    <div className={`bi-kpi${lead ? ' bi-kpi--lead' : ''}`} style={accent && lead ? { borderTopColor: accent } : undefined}>
+    <div className={`bi-kpi${lead ? ' bi-kpi--lead' : ''}${wide ? ' bi-kpi--wide' : ''}`}
+         style={accent && lead ? { borderTopColor: accent } : undefined}>
       <div className="bi-kpi__value">{value}</div>
       <div className="bi-kpi__label">{label}{sub && <span className="bi-kpi__sub"> · {sub}</span>}</div>
     </div>
