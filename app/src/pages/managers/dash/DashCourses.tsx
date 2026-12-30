@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFormat, useLoad, useListText } from '../../../lib/data';
+import { countNewCoursePeople } from '../../../lib/newcomers';
 import { useI18n } from '../../../lib/i18n';
 import { isCombinedViewer, useAuth } from '../../../lib/auth';
 import { Notice, Spinner } from '../../../components/ui';
@@ -24,11 +25,13 @@ export function DashCourses() {
   const [course, setCourse] = useState('');
 
   const { data, loading, error } = useLoad(async () => {
-    const [rounds, enr] = await Promise.all([
+    const [rounds, enr, newcomers] = await Promise.all([
       fetchAll<RoundRow>('round_summary', (q) => q.eq('is_active', true)),
       fetchAll<EnrollmentRow>('enrollment_balances'),
+      countNewCoursePeople(),
     ]);
-    return { rounds, enr };
+    // the newcomers card has its own fixed floor (1/1/2027), so the year and the slicers do not change it
+    return { rounds, enr, newPeople: newcomers.count };
   }, []);
 
   const v = useMemo(() => {
@@ -122,6 +125,8 @@ export function DashCourses() {
             <Kpi label={t('dashCoursesKpi')} value={f.number(v.courses)} accent={C.one} />
             <Kpi label={t('statRounds')} value={f.number(v.rounds.length)} accent={C.one} />
             <Kpi label={t('statEnrolled')} value={f.number(v.enrolled)} sub={v.rounds.length ? t('dashPerRound', { n: (v.enrolled / v.rounds.length).toFixed(1) }) : undefined} accent={C.one} />
+            <Kpi label={t('dashNewPeople')} value={data?.newPeople == null ? '—' : f.number(data.newPeople)}
+                 sub={t('dashNewPeopleSub')} accent={C.one} />
           </div>
           <div className="bi-kpis bi-kpis--secondary">
             <Kpi label={t('statGraduated')} value={f.number(v.grad)} sub={t('dashRateOf', { p: pct(v.grad, v.enrolled) })} accent={C.one} />
