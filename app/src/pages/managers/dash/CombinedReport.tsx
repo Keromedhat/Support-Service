@@ -105,8 +105,6 @@ export function CombinedReport() {
     counsellingRevenue: ar ? 'إيرادات المشورة (الجلسات)' : 'Counselling revenue (sessions)',
     outstanding: ar ? 'المتأخرات (المساندة + المشورة)' : 'Outstanding (both)',
     totalExpenses: ar ? 'إجمالي المصروفات' : 'Total expenses',
-    serviceExpenses: ar ? 'مصروفات المساندة' : 'Support service expenses',
-    counsellingExpenses: ar ? 'مصروفات المشورة' : 'Counselling expenses',
     sessionsCount: ar ? 'عدد الجلسات اللي اتاخدت' : 'Sessions taken',
     counsellorsCount: ar ? 'عدد المشيرين' : 'Counsellors',
     newPeople: ar ? 'الجدد' : 'New people',
@@ -140,28 +138,18 @@ export function CombinedReport() {
       {error && <Notice kind="error">{error}</Notice>}
       {busy && !r ? <Spinner /> : (
         <>
-          {/* 1. the four revenue cards: each one the two lines together */}
-          <Group title={L.revenue}>
-            <div className="bi-kpis bi-kpis--lead">
-              <Kpi label={L.totalRevenue} value={f.money(revService + revCns)} sub={pair(f.money(revService), f.money(revCns))} />
-              <Kpi label={L.serviceRevenue} value={f.money(revService)} sub={`${L.service} · ${ar ? 'كورسات' : 'courses'}`} />
-              <Kpi label={L.counsellingRevenue} value={f.money(revCns)} sub={`${L.counselling} · ${ar ? 'جلسات' : 'sessions'}`} />
-              <Kpi label={L.outstanding} value={f.money(outService + outCns)} sub={pair(f.money(outService), f.money(outCns))} />
-            </div>
-          </Group>
-
-          {/* 2. the expenses, the sessions and the counsellors */}
-          <Group title={ar ? 'المصروفات والجلسات' : 'Expenses and sessions'}>
-            <div className="bi-kpis bi-kpis--secondary">
-              <Kpi label={L.totalExpenses} value={f.money(expService + expCns + expShared)}
-                   sub={`${L.service} ${f.money(expService)} · ${L.counselling} ${f.money(expCns)} · ${L.shared} ${f.money(expShared)}`} />
-              <Kpi label={L.serviceExpenses} value={f.money(expService)} />
-              <Kpi label={L.counsellingExpenses} value={f.money(expCns)} />
-              <Kpi label={L.sessionsCount} value={f.number(sessions)} />
-              <Kpi label={L.counsellorsCount} value={f.number(counsellors)} />
-              <Kpi label={L.newPeople} value={newPeopleTotal == null ? '—' : f.number(newPeopleTotal)} sub={newPeopleSub} />
-            </div>
-          </Group>
+          {/* 1. the money and the people: one grid of eight equal cards, two full rows */}
+          <div className="bi-kpis bi-kpis--uniform">
+            <Kpi label={L.totalRevenue} value={f.money(revService + revCns)} sub={pair(f.money(revService), f.money(revCns))} />
+            <Kpi label={L.serviceRevenue} value={f.money(revService)} sub={`${L.service} · ${ar ? 'كورسات' : 'courses'}`} />
+            <Kpi label={L.counsellingRevenue} value={f.money(revCns)} sub={`${L.counselling} · ${ar ? 'جلسات' : 'sessions'}`} />
+            <Kpi label={L.outstanding} value={f.money(outService + outCns)} sub={pair(f.money(outService), f.money(outCns))} />
+            <Kpi label={L.totalExpenses} value={f.money(expService + expCns + expShared)}
+                 sub={`${L.service} ${f.money(expService)} · ${L.counselling} ${f.money(expCns)} · ${L.shared} ${f.money(expShared)}`} />
+            <Kpi label={L.sessionsCount} value={f.number(sessions)} />
+            <Kpi label={L.counsellorsCount} value={f.number(counsellors)} />
+            <Kpi label={L.newPeople} value={newPeopleTotal == null ? '—' : f.number(newPeopleTotal)} sub={newPeopleSub} />
+          </div>
 
           {/* 3. the four charts over the months */}
           <Group title={ar ? 'الشارتات' : 'Charts'}>
