@@ -101,6 +101,45 @@ const partPages: Record<Part, { to: string; label: TextKey; icon: string }[]> = 
   ],
 };
 
+/**
+ * The staff parts, 30 Dec 2026: the same treatment as the manager's menu — a few titled sections
+ * instead of one long list. Every screen a staff account may open is still one click away, and the
+ * list is not flat any more: a receptionist reads "المتابعة / الكورسات والطلبات / الناس والحجز / الخزنة"
+ * instead of six bare links, and the centre reads "المتابعة / المستفيدون والمشيرون / الحسابات والتقارير /
+ * السجل والأرشيف". A path listed here is a path that exists; anything the code adds to a part later and
+ * that is not listed lands under "المزيد" rather than disappearing.
+ */
+const PART_GROUPS: Record<Part, { title: TextKey; paths: string[] }[]> = {
+  Service: [
+    { title: 'grpWork', paths: ['/service/dashboard', '/service/applications', '/service/courses'] },
+    { title: 'grpPeople', paths: ['/service/people', '/service/book'] },
+    { title: 'grpCash', paths: ['/service/cash'] },
+  ],
+  Counselling: [
+    { title: 'grpFollow', paths: ['/counselling/dashboard', '/counselling/applications'] },
+    { title: 'grpCnsPeople', paths: ['/counselling/beneficiaries', '/counselling/counsellors', '/counselling/waiting'] },
+    { title: 'grpCnsMoney', paths: ['/counselling/money', '/counselling/reports'] },
+    { title: 'grpCnsLog', paths: ['/counselling/activity', '/counselling/archive'] },
+  ],
+  Pages: [{ title: 'partPages', paths: ['/pages/courses', '/pages/rounds'] }],
+  Manager: [],
+};
+
+type NavItem = { to: string; label: TextKey; icon: string };
+
+/** The part's own screens, split into its titled sections. Nothing is dropped: a screen that is not
+ *  listed above still shows, under "المزيد". */
+function sectionsOf(p: Part, items: NavItem[]): { title: TextKey; items: NavItem[] }[] {
+  const groups = PART_GROUPS[p] ?? [];
+  const listed = new Set(groups.flatMap((g) => g.paths));
+  const out = groups
+    .map((g) => ({ title: g.title, items: items.filter((x) => g.paths.includes(x.to)) }))
+    .filter((g) => g.items.length > 0);
+  const rest = items.filter((x) => !listed.has(x.to));
+  if (rest.length) out.push({ title: 'grpMore' as TextKey, items: rest });
+  return out;
+}
+
 /** What a combined account (not a manager) sees, and nothing else: the three dashboards and the accounts. */
 const combinedNav: { to: string; label?: TextKey; text?: string; icon: string }[] = [
   { to: '/managers/dashboard/combined', label: 'navCombined', icon: icons.targets },
@@ -109,23 +148,22 @@ const combinedNav: { to: string; label?: TextKey; text?: string; icon: string }[
   { to: '/managers/staff', label: 'staffTab', icon: icons.staff },
 ];
 
-/** Every screen a manager may open, in the four sections he asked for. A path listed here is a path
- *  that already exists: nothing is left out, so nothing becomes unreachable by moving it into a section. */
+/** The manager's menu, 30 Dec 2026: four sections, one line per screen, and the screens that belong
+ *  together are one line with a strip of tabs (see components/hub.tsx). Six lines that only repeated a
+ *  screen the section already offers are gone; nothing is left out, so nothing becomes unreachable:
+ *    - the whole Support Service part opens from "لوحة الخدمة" and its own strip (courses, people, cash, booking);
+ *    - the whole centre opens from "لوحة المركز" and the centre's strip (beneficiaries, counsellors,
+ *      waiting list, accounts, reports, activity, archive);
+ *    - the manager's own screens are one line each, with a strip where two screens belong together
+ *      (courses + groups, payments + discount requests, the two category trees, staff + permissions).
+ */
 const MANAGER_GROUPS: { title: TextKey; paths: string[] }[] = [
   { title: 'navGroupOverview', paths: ['/managers/dashboard/combined', '/managers/applications'] },
-  { title: 'navGroupSupport', paths: [
-    '/counselling/dashboard', '/managers/dashboard/centre', '/counselling/applications',
-    '/counselling/beneficiaries', '/counselling/counsellors', '/counselling/waiting', '/counselling/money',
-    '/counselling/reports', '/counselling/activity', '/counselling/archive',
-    '/counselling/combined',
+  { title: 'navGroupService', paths: ['/service/dashboard'] },
+  { title: 'navGroupSupport', paths: ['/counselling/dashboard'] },
+  { title: 'navGroupManage', paths: [
+    '/managers/courses', '/managers/payments', '/managers/categories', '/managers/targets', '/managers/staff',
   ] },
-  { title: 'navGroupService', paths: [
-    '/service/dashboard', '/service/applications', '/service/courses', '/service/people', '/service/cash', '/service/book',
-    '/managers/dashboard/courses', '/managers/courses', '/managers/rounds', '/managers/payments',
-    '/managers/discounts', '/managers/categories', '/managers/categories-counselling', '/managers/targets',
-    '/pages/courses', '/pages/rounds',
-  ] },
-  { title: 'navGroupStaff', paths: ['/managers/staff', '/managers/permissions'] },
 ];
 
 /** Look a path up in the part menus so its label and icon stay the same everywhere. */
@@ -134,6 +172,12 @@ function findPage(to: string): { to: string; label: TextKey; icon: string } | nu
   if (to === '/service/book') return { to, label: 'navBook' as TextKey, icon: icons.clipboard };
   // the manager's own centre summary sits next to the centre app's dashboard, so it needs its own name
   if (to === '/managers/dashboard/centre') return { to, label: 'navCentreSummary' as TextKey, icon: icons.dashboard };
+  // the manager's own screens, named by the section they open (each one carries a strip of its own)
+  if (to === '/managers/courses') return { to, label: 'hubCourses' as TextKey, icon: icons.courses };
+  if (to === '/managers/payments') return { to, label: 'paymentsTab' as TextKey, icon: icons.receipts };
+  if (to === '/managers/categories') return { to, label: 'hubCategories' as TextKey, icon: icons.categories };
+  if (to === '/managers/targets') return { to, label: 'tgtTab' as TextKey, icon: icons.targets };
+  if (to === '/managers/staff') return { to, label: 'staffTab' as TextKey, icon: icons.staff };
   for (const list of [partPages.Service, partPages.Counselling, partPages.Manager, partPages.Pages]) {
     const hit = list.find((x) => x.to === to);
     if (hit) return hit;
@@ -193,7 +237,8 @@ function SideFrame({ part, groups, items }: { part: Part | null; groups?: { titl
   };
 
   return (
-    <div className={`shell${open ? ' shell--menu-open' : ''}`} data-part={(part ?? 'home').toLowerCase()}>
+    <div className={`shell${open ? ' shell--menu-open' : ''}`} data-part={(part ?? 'home').toLowerCase()}
+         data-manager={me?.is_manager ? '1' : undefined}>
       <header className="topbar">
         <button type="button" className="topbar__menu" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={t('menu')}>
           <Icon d="M4 6h16M4 12h16M4 18h16" />
@@ -218,17 +263,18 @@ function SideFrame({ part, groups, items }: { part: Part | null; groups?: { titl
             <NavLink key={x.to} to={x.to} className="navlink"><Icon d={x.icon} />{x.text ?? (x.label ? t(x.label) : '')}</NavLink>
           )) : (
           <>
-          {/* No home link and no part headers: every screen of every part the user can open is one
-              flat list, so nothing has to be opened first. */}
-          {parts.map((p) => (
-            <div key={p} className="sidebar__group">
-              {pagesFor(p).map((x) => (
+          {/* No home link: every screen of every part the user can open is in the menu, in its
+              section, so nothing has to be opened first. */}
+          {parts.map((p) => sectionsOf(p, pagesFor(p)).map((g) => (
+            <div key={`${p}-${g.title}`} className="sidebar__group">
+              <div className="sidebar__title">{t(g.title)}</div>
+              {g.items.map((x) => (
                 <NavLink key={x.to} to={x.to} end={x.to === '/counselling'} className="navlink">
                   <Icon d={x.icon} />{t(x.label)}
                 </NavLink>
               ))}
             </div>
-          ))}
+          )))}
           </>
           )}
         </nav>
