@@ -67,19 +67,19 @@ export function Archive() {
   const money = useMemo(() => (data?.money ?? []).filter((m) => match(`${m.category_name} ${m.counterparty_name ?? ''} ${m.receipt_number}`)), [data, q]);
 
   const title = tab === 'archived' ? L('الأرشيف', 'The archive') : tab === 'sessions' ? L('الجلسات الملغية', 'Cancelled sessions') : L('الحركة الملغية', 'Voided money');
-  const subtitle = tab === 'archived' ? L('مستفيدون ومشيرون مؤرشفون', 'Archived beneficiaries and counsellors') : `${L('من', 'From')} ${period.from} ${L('إلى', 'To')} ${period.to}`;
+  const subtitle = tab === 'archived' ? L('عملاء ومشيرون مؤرشفون', 'Archived clients and counsellors') : `${L('من', 'From')} ${period.from} ${L('إلى', 'To')} ${period.to}`;
 
   function exportCsv() {
     const stamp = todayISO();
     if (tab === 'archived') {
       downloadCsv(`archive-records-${stamp}.csv`,
         [L('النوع', 'Kind'), L('الاسم', 'Name'), L('تاريخ الأرشفة', 'Archived on'), L('المعرّف', 'ID')],
-        archived.map((r) => [r.kind === 'beneficiaries' ? 'مستفيد' : 'مشير', r.full_name, r.archived_at.slice(0, 19).replace('T', ' '), r.id]));
+        archived.map((r) => [r.kind === 'beneficiaries' ? 'عميل' : 'مشير', r.full_name, r.archived_at.slice(0, 19).replace('T', ' '), r.id]));
       return;
     }
     if (tab === 'sessions') {
       downloadCsv(`archive-sessions-${period.from}_${period.to}.csv`,
-        [L('التاريخ', 'Date'), L('الوقت', 'Time'), L('المستفيد', 'Beneficiary'), L('الموبايل', 'Mobile'), L('المشير', 'Counsellor'),
+        [L('التاريخ', 'Date'), L('الوقت', 'Time'), L('العميل', 'Client'), L('الموبايل', 'Mobile'), L('المشير', 'Counsellor'),
          L('الحالة', 'Status'), L('المدة (دقيقة)', 'Minutes'), L('المطلوب', 'Due'), L('المدفوع', 'Paid'), L('السبب', 'Reason'), L('المصدر', 'Source')],
         sessions.map((s) => [
           s.session_date, f.dateTime(s.starts_at).split('،').pop()?.trim() ?? '', s.beneficiary_name, s.beneficiary_phone ?? '',
@@ -142,7 +142,7 @@ export function Archive() {
             <tbody>
               {archived.slice((page - 1) * PAGE, page * PAGE).map((r) => (
                 <tr key={r.id}>
-                  <td>{r.kind === 'beneficiaries' ? L('مستفيد', 'Beneficiary') : L('مشير', 'Counsellor')}</td>
+                  <td>{r.kind === 'beneficiaries' ? L('عميل', 'Client') : L('مشير', 'Counsellor')}</td>
                   <td>{r.full_name}</td>
                   <td><bdi className="mono">{f.dateTime(r.archived_at)}</bdi></td>
                   <td className="row no-print" style={{ justifyContent: 'flex-end' }}>
@@ -166,7 +166,7 @@ export function Archive() {
           {loading && !data ? <div className="pad"><Spinner /></div> : sessions.length === 0 ? <Empty>{L('مفيش جلسات ملغية في المدة دي', 'No cancelled sessions in this period')}</Empty> : (
             <>
               <table className="table">
-                <thead><tr><th>{L('التاريخ', 'Date')}</th><th>{L('المستفيد', 'Beneficiary')}</th><th className="hide-sm">{L('المشير', 'Counsellor')}</th>
+                <thead><tr><th>{L('التاريخ', 'Date')}</th><th>{L('العميل', 'Client')}</th><th className="hide-sm">{L('المشير', 'Counsellor')}</th>
                   <th>{L('الحالة', 'Status')}</th><th className="hide-sm">{L('المبلغ', 'Money')}</th><th className="hide-sm">{L('السبب', 'Reason')}</th></tr></thead>
                 <tbody>
                   {sessions.slice((page - 1) * PAGE, page * PAGE).map((s) => {
