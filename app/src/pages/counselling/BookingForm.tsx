@@ -96,20 +96,20 @@ export function BookingForm({ onClose, onSaved, initialBeneficiary }: { onClose:
       <section className="drawer__panel drawer__panel--wide">
         <header className="drawer__head">
           <div><h2 className="drawer__title">{L('حجز جديد', 'New booking')}</h2>
-            <div className="muted small">{L('المستفيد ← المشير ← الميعاد', 'Beneficiary → counsellor → slot')}</div></div>
+            <div className="muted small">{L('العميل ← المشير ← الميعاد', 'Client → counsellor → slot')}</div></div>
           <button className="drawer__close" onClick={onClose} aria-label={L('إغلاق', 'Close')}>×</button>
         </header>
         <div className="drawer__body">
           {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
 
-          <h3 className="h3">{L('١. المستفيد', '1. The beneficiary')}</h3>
-          <SearchSelect label={L('المستفيد', 'The beneficiary')} value={beneficiary}
-                        placeholder={L('اكتب اسم المستفيد أو افتح القايمة', 'Type the beneficiary or open the list')}
+          <h3 className="h3">{L('١. العميل', '1. The client')}</h3>
+          <SearchSelect label={L('العميل', 'The client')} value={beneficiary}
+                        placeholder={L('اكتب اسم العميل أو افتح القايمة', 'Type the client or open the list')}
                         onChange={(v) => { setBeneficiary(v); setMatches(null); setSlots(null); setTherapist(''); setTime(''); }}
                         options={pickOptions} />
           {chosen && (chosen.age == null || chosen.is_married == null) && (
-            <Notice kind="info">{L('السن أو الحالة الاجتماعية مش متسجلين للمستفيد، فممكن بعض المشيرين ميتعرضوش. سجّلهم من ملفه لو محتاج.',
-                                    'The age or marital status is not recorded, so some counsellors will not be offered. Fill them in from the beneficiary file if needed.')}</Notice>
+            <Notice kind="info">{L('السن أو الحالة الاجتماعية مش متسجلين للعميل، فممكن بعض المشيرين ميتعرضوش. سجّلهم من ملفه لو محتاج.',
+                                    'The age or marital status is not recorded, so some counsellors will not be offered. Fill them in from the client file if needed.')}</Notice>
           )}
 
           <h3 className="h3">{L('٢. نوع الجلسة والميعاد', '2. Session type and day')}</h3>
@@ -138,10 +138,10 @@ export function BookingForm({ onClose, onSaved, initialBeneficiary }: { onClose:
             </label>
           </div>
           {matches === null ? (
-            <p className="muted small">{L('اختار المستفيد واضغط الزرار، والمركز هو اللي يحدد مين ينفع للجلسة دي.',
-                                            'Choose the beneficiary and press the button; the centre decides who can take this session.')}</p>
+            <p className="muted small">{L('اختار العميل واضغط الزرار، والمركز هو اللي يحدد مين ينفع للجلسة دي.',
+                                            'Choose the client and press the button; the centre decides who can take this session.')}</p>
           ) : matches.length === 0 ? (
-            <Notice kind="error">{L('مفيش مشير مطابق لقواعد المركز للجلسة دي. جرّب "اعرض كل المشيرين" أو راجع سن المستفيد.',
+            <Notice kind="error">{L('مفيش مشير مطابق لقواعد المركز للجلسة دي. جرّب "اعرض كل المشيرين" أو راجع سن العميل.',
                                     'No counsellor matches the centre rules for this session. Try "show every counsellor", or check the age.')}</Notice>
           ) : (
             <div className="grid2">
