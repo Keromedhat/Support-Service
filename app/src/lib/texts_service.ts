@@ -64,6 +64,27 @@ export const serviceTexts = {
   personSaved:       { en: 'Changes saved.', ar: 'تم حفظ التعديلات.' },
   personNotFound:    { en: 'This person was not found.', ar: 'لم يتم العثور على هذا الشخص.' },
 
+  /* deleting a person (managers) */
+  delete:            { en: 'Delete', ar: 'حذف' },
+  deletePerson:      { en: 'Delete person', ar: 'حذف الشخص' },
+  deletePersonTitle: { en: 'Delete "{name}" for good?', ar: 'حذف "{name}" نهائيًا؟' },
+  deletePersonSubtitle: { en: 'Deleting a person cannot be undone.', ar: 'حذف الشخص مفيش رجوع فيه.' },
+  deletePersonNothing: { en: 'Nothing is attached to this person: no enrolments, no receipts and no counselling record. Type the name to confirm.', ar: 'مفيش حاجة متعلقة بالشخص ده: لا تسجيلات ولا إيصالات ولا ملف مشورة. اكتب الاسم للتأكيد.' },
+  deleteTypeName:    { en: 'Type the name exactly as it is', ar: 'اكتب الاسم زي ما هو بالظبط' },
+  deleteForGood:     { en: 'Delete for good', ar: 'احذف نهائي' },
+  deleteNameMismatch: { en: 'The name does not match, so nothing was deleted.', ar: 'الاسم مش مطابق، مفيش حذف.' },
+  deletePersonRecords: { en: 'This person cannot be deleted: the site keeps course and money records. Deactivate the person instead.', ar: 'الشخص ده مش هينفع يتحذف: الموقع بيحفظ سجلات الكورسات والفلوس. أوقفه بدل كده.' },
+  deleteHasEnrollments: { en: '{n} course enrolments', ar: '{n} تسجيل في كورسات' },
+  deleteHasReceipts: { en: '{n} receipts, {paid} paid', ar: '{n} إيصال، مدفوع {paid}' },
+  deleteHasCounselling: { en: 'A counselling record (client or counsellor)', ar: 'ملف مشورة (عميل أو مشير)' },
+  deleteHasStaff:    { en: 'A staff account', ar: 'حساب موظف' },
+  deleteHasInstructor: { en: 'Rounds they lead as an instructor', ar: 'مجموعات بيدرّسها' },
+  deleteHasChildren: { en: '{n} children registered under them', ar: '{n} أبناء مسجلين عليه' },
+  deactivatePerson:  { en: 'Deactivate the person', ar: 'إيقاف الشخص' },
+  deactivatePersonHint: { en: 'The person disappears from the lists and keeps every record. "Show inactive" brings them back.', ar: 'الشخص بيختفي من القوايم وكل سجلاته بتفضل. «عرض غير النشطين» بيرجّعه.' },
+  personDeactivated: { en: '{name} was deactivated.', ar: 'تم إيقاف {name}.' },
+  personDeleted:     { en: '{name} was deleted.', ar: 'تم حذف {name}.' },
+
   enrollments:       { en: 'Enrollments', ar: 'التسجيلات' },
   enrollment:        { en: 'Enrollment', ar: 'التسجيل' },
   enrollmentsCount:  { en: 'Enrollments', ar: 'عدد التسجيلات' },
@@ -220,4 +241,5 @@ export const serviceCodes: Record<string, { en: string; ar: string }> = {
   already_enrolled:     { en: 'This person is already enrolled in this round.', ar: 'هذا الشخص مسجل بالفعل في هذه المجموعة.' },
   child_details_required:{ en: 'Please write the child\'s full name (3 names), birth date and gender.', ar: 'من فضلك اكتب اسم الطفل بالكامل (3 أسماء) وتاريخ الميلاد والنوع.' },
   rule_broken:          { en: 'This is not allowed by the system rules.', ar: 'هذا غير مسموح وفق قواعد النظام.' },
+  HAS_HISTORY:          { en: 'This person has course or money records, so the record is kept.', ar: 'الشخص ده عليه تسجيلات أو فلوس، فالسجل بيتحفظ.' },
 };
